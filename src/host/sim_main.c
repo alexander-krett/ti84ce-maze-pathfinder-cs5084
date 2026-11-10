@@ -84,9 +84,6 @@ static void render_sim(const grid_t *grid,
             cell_state_t st = grid_get_cell(grid, x, y);
             bool is_cursor = (x == cursor.x && y == cursor.y);
 
-            char left_ch = is_cursor ? '[' : ' ';
-            char right_ch = is_cursor ? ']' : ' ';
-
             switch (st) {
             case CELL_START:
                 printf("\033[1;92m%c%c\033[0m", is_cursor ? '[' : 'S', is_cursor ? ']' : ' ');
