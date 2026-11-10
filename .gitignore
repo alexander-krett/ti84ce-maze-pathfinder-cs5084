@@ -1,0 +1,5 @@
+# Build artifacts
+bin/
+*.o
+*.8xp
+.DS_Store
