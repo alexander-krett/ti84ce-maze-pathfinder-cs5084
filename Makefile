@@ -7,8 +7,8 @@ DESCRIPTION = "Pathfinding & Maze Sandbox"
 COMPRESSED = YES
 ARCHIVED = NO
 
-CFLAGS = -Wall -Wextra -Oz -Isrc/core -Isrc/ce
-CXXFLAGS = -Wall -Wextra -Oz -Isrc/core -Isrc/ce
+CFLAGS = -Wall -Wextra -Oz -D__TARGET_84PCE__ -Isrc/core -Isrc/ce
+CXXFLAGS = -Wall -Wextra -Oz -D__TARGET_84PCE__ -Isrc/core -Isrc/ce
 
 SOURCES = src/ce/main.c src/ce/gfx_ce.c src/ce/input_ce.c \
           src/core/grid.c src/core/minheap.c src/core/pathfind.c src/core/maze.c

@@ -87,6 +87,26 @@ static void test_minheap_decrease_key(void)
     TEST_ASSERT(min_node == 10 && min_key == 100, "Node 10 should be extracted second with key 100");
 }
 
+static void test_minheap_push_duplicate(void)
+{
+    min_heap_t heap;
+    heap_init(&heap);
+
+    heap_push(&heap, 5, 100);
+    bool ok_higher = heap_push(&heap, 5, 150);
+    TEST_ASSERT(!ok_higher, "Pushing existing node with higher key must return false");
+    TEST_ASSERT(heap_size(&heap) == 1, "Heap size should remain 1");
+
+    bool ok_lower = heap_push(&heap, 5, 40);
+    TEST_ASSERT(ok_lower, "Pushing existing node with lower key must decrease key and return true");
+    TEST_ASSERT(heap_size(&heap) == 1, "Heap size should remain 1");
+
+    uint16_t node;
+    uint32_t key;
+    heap_pop_min(&heap, &node, &key);
+    TEST_ASSERT(node == 5 && key == 40, "Node 5 should have updated key 40");
+}
+
 static void test_minheap_capacity(void)
 {
     min_heap_t heap;
@@ -97,6 +117,11 @@ static void test_minheap_capacity(void)
         TEST_ASSERT(ok, "Push within capacity should succeed");
     }
     TEST_ASSERT(heap_size(&heap) == HEAP_CAPACITY, "Heap size should match HEAP_CAPACITY");
+
+    /* Decreasing key of existing node in full heap must succeed */
+    bool decrease_in_full = heap_push(&heap, 0, 0);
+    TEST_ASSERT(decrease_in_full, "Decreasing key of existing node in full heap must succeed");
+    TEST_ASSERT(heap_size(&heap) == HEAP_CAPACITY, "Heap size must remain at capacity");
 
     /* Exceed capacity with invalid node index */
     bool over_push = heap_push(&heap, HEAP_CAPACITY, 1);
@@ -129,6 +154,24 @@ static void test_grid_indexing_and_neighbors(void)
     /* Interior cell (5, 5) has 4 neighbors */
     count = grid_get_neighbors(&grid, 5, 5, neighbors);
     TEST_ASSERT(count == 4, "Interior cell should have 4 neighbors");
+
+    /* Out of bounds checks */
+    TEST_ASSERT(!grid_is_valid(-1, 0), "Negative x should be invalid");
+    TEST_ASSERT(!grid_is_valid(0, -1), "Negative y should be invalid");
+    TEST_ASSERT(!grid_is_valid(GRID_WIDTH, 0), "x >= GRID_WIDTH should be invalid");
+    TEST_ASSERT(!grid_is_valid(0, GRID_HEIGHT), "y >= GRID_HEIGHT should be invalid");
+
+    /* Start and goal boundary guards */
+    TEST_ASSERT(!grid_set_start(&grid, grid.goal.x, grid.goal.y), "Setting start on goal should fail");
+    TEST_ASSERT(!grid_set_goal(&grid, grid.start.x, grid.start.y), "Setting goal on start should fail");
+    TEST_ASSERT(!grid_set_start(&grid, -1, 5), "Setting start out of bounds should fail");
+    TEST_ASSERT(!grid_set_goal(&grid, 5, GRID_HEIGHT), "Setting goal out of bounds should fail");
+
+    /* Wall toggle on start or goal should have no effect */
+    grid_toggle_wall(&grid, grid.start.x, grid.start.y);
+    TEST_ASSERT(grid_get_cell(&grid, grid.start.x, grid.start.y) == CELL_START, "Start cell must not become a wall");
+    grid_toggle_wall(&grid, grid.goal.x, grid.goal.y);
+    TEST_ASSERT(grid_get_cell(&grid, grid.goal.x, grid.goal.y) == CELL_GOAL, "Goal cell must not become a wall");
 }
 
 static void test_maze_boundary_and_connectivity(void)
@@ -198,6 +241,30 @@ static void test_maze_boundary_and_connectivity(void)
         TEST_ASSERT(status == SEARCH_FOUND, "RecDiv maze must connect start to goal in 100% of runs");
         TEST_ASSERT(ctx.stats.path_found, "Stats path_found must be true");
     }
+
+    /* Open Grid / MAZE_CLEAR test across 50 seeds */
+    for (uint32_t seed = 251; seed <= 300; seed++) {
+        maze_set_seed(seed);
+        maze_generate(&grid, MAZE_CLEAR);
+
+        for (int8_t y = 0; y < GRID_HEIGHT; y++) {
+            for (int8_t x = 0; x < GRID_WIDTH; x++) {
+                cell_state_t st = grid_get_cell(&grid, x, y);
+                if (x == grid.start.x && y == grid.start.y) {
+                    TEST_ASSERT(st == CELL_START, "Start cell must remain start");
+                } else if (x == grid.goal.x && y == grid.goal.y) {
+                    TEST_ASSERT(st == CELL_GOAL, "Goal cell must remain goal");
+                } else {
+                    TEST_ASSERT(st == CELL_EMPTY, "Cleared maze cells must be empty");
+                }
+            }
+        }
+
+        pathfind_init(&ctx, &grid, ALG_ASTAR, HEURISTIC_MANHATTAN);
+        search_status_t status = pathfind_solve(&ctx, &grid);
+        TEST_ASSERT(status == SEARCH_FOUND, "Cleared grid must connect start to goal");
+        TEST_ASSERT(ctx.stats.path_found, "Stats path_found must be true");
+    }
 }
 
 static void test_pathfinding_optimality_dijkstra_vs_astar(void)
@@ -229,17 +296,47 @@ static void test_pathfinding_optimality_dijkstra_vs_astar(void)
         pathfind_init(&ctx_dijkstra, &grid, ALG_DIJKSTRA, HEURISTIC_MANHATTAN);
         pathfind_solve(&ctx_dijkstra, &grid);
 
+        /* Solve with BFS */
+        pathfind_context_t ctx_bfs;
+        pathfind_init(&ctx_bfs, &grid, ALG_BFS, HEURISTIC_MANHATTAN);
+        pathfind_solve(&ctx_bfs, &grid);
+
         /* Solve with A* Manhattan on the identical obstacles */
         pathfind_init(&ctx_astar, &grid, ALG_ASTAR, HEURISTIC_MANHATTAN);
         pathfind_solve(&ctx_astar, &grid);
 
+        /* Solve with A* Euclidean */
+        pathfind_context_t ctx_astar_eucl;
+        pathfind_init(&ctx_astar_eucl, &grid, ALG_ASTAR, HEURISTIC_EUCLIDEAN);
+        pathfind_solve(&ctx_astar_eucl, &grid);
+
+        /* Solve with A* Chebyshev */
+        pathfind_context_t ctx_astar_cheb;
+        pathfind_init(&ctx_astar_cheb, &grid, ALG_ASTAR, HEURISTIC_CHEBYSHEV);
+        pathfind_solve(&ctx_astar_cheb, &grid);
+
+        /* Solve with A* Octile */
+        pathfind_context_t ctx_astar_octile;
+        pathfind_init(&ctx_astar_octile, &grid, ALG_ASTAR, HEURISTIC_OCTILE);
+        pathfind_solve(&ctx_astar_octile, &grid);
+
         TEST_ASSERT(ctx_dijkstra.stats.path_found == ctx_astar.stats.path_found,
                     "Dijkstra and A* must agree on whether a path exists");
+        TEST_ASSERT(ctx_bfs.stats.path_found == ctx_dijkstra.stats.path_found,
+                    "BFS and Dijkstra must agree on whether a path exists");
 
         if (ctx_dijkstra.stats.path_found) {
             tested_solvable_cases++;
             TEST_ASSERT(ctx_astar.stats.path_length == ctx_dijkstra.stats.path_length,
                         "A* with Manhattan heuristic must produce the exact same optimal path length as Dijkstra");
+            TEST_ASSERT(ctx_bfs.stats.path_length == ctx_dijkstra.stats.path_length,
+                        "BFS must produce the exact same optimal path length as Dijkstra");
+            TEST_ASSERT(ctx_astar_eucl.stats.path_length == ctx_dijkstra.stats.path_length,
+                        "A* Euclidean must produce optimal path length");
+            TEST_ASSERT(ctx_astar_cheb.stats.path_length == ctx_dijkstra.stats.path_length,
+                        "A* Chebyshev must produce optimal path length");
+            TEST_ASSERT(ctx_astar_octile.stats.path_length == ctx_dijkstra.stats.path_length,
+                        "A* Octile must produce optimal path length");
             TEST_ASSERT(ctx_astar.stats.nodes_expanded <= ctx_dijkstra.stats.nodes_expanded,
                         "A* must expand fewer or equal nodes compared to Dijkstra");
 
@@ -278,10 +375,12 @@ static void test_heuristics_admissibility(void)
             uint32_t h_manhattan = pathfind_compute_heuristic(HEURISTIC_MANHATTAN, p, goal);
             uint32_t h_euclidean = pathfind_compute_heuristic(HEURISTIC_EUCLIDEAN, p, goal);
             uint32_t h_chebyshev = pathfind_compute_heuristic(HEURISTIC_CHEBYSHEV, p, goal);
+            uint32_t h_octile = pathfind_compute_heuristic(HEURISTIC_OCTILE, p, goal);
 
             TEST_ASSERT(h_manhattan == true_manhattan, "Manhattan heuristic must equal exact grid distance");
             TEST_ASSERT(h_euclidean <= true_manhattan, "Euclidean heuristic must be admissible (<= true distance)");
             TEST_ASSERT(h_chebyshev <= true_manhattan, "Chebyshev heuristic must be admissible (<= true distance)");
+            TEST_ASSERT(h_octile <= true_manhattan, "Octile heuristic must be admissible (<= true distance)");
         }
     }
 }
@@ -363,6 +462,113 @@ static void test_wall_trap_unreachable_goal(void)
     }
 }
 
+static void test_step_by_step_execution(void)
+{
+    grid_t grid;
+    grid_init(&grid);
+
+    pathfind_context_t ctx;
+    pathfind_init(&ctx, &grid, ALG_ASTAR, HEURISTIC_MANHATTAN);
+
+    TEST_ASSERT(ctx.status == SEARCH_IN_PROGRESS, "Initial status must be SEARCH_IN_PROGRESS");
+    TEST_ASSERT(ctx.stats.nodes_expanded == 0, "Initial nodes expanded must be 0");
+    TEST_ASSERT(heap_size(&ctx.open_set) == 1, "Initial open set size must be 1");
+
+    search_status_t st = SEARCH_IN_PROGRESS;
+    uint32_t step_count = 0;
+    while (st == SEARCH_IN_PROGRESS && step_count < GRID_NUM_CELLS) {
+        st = pathfind_step(&ctx, &grid);
+        step_count++;
+    }
+
+    TEST_ASSERT(st == SEARCH_FOUND, "Step-by-step execution must find the goal on empty grid");
+    TEST_ASSERT(ctx.stats.path_found, "Stats path_found must be true");
+    TEST_ASSERT(ctx.stats.nodes_expanded == step_count, "Nodes expanded must equal step count");
+    TEST_ASSERT(ctx.stats.path_length > 0, "Path length must be positive");
+}
+
+static void test_bfs_fifo_order(void)
+{
+    grid_t grid;
+    grid_init(&grid);
+    grid_set_start(&grid, 10, 10);
+    grid_set_goal(&grid, 25, 10);
+
+    pathfind_context_t ctx;
+    pathfind_init(&ctx, &grid, ALG_BFS, HEURISTIC_MANHATTAN);
+
+    search_status_t st = pathfind_step(&ctx, &grid);
+    TEST_ASSERT(st == SEARCH_IN_PROGRESS, "First BFS step must succeed");
+    TEST_ASSERT(ctx.stats.nodes_expanded == 1, "Start node expanded");
+    TEST_ASSERT(heap_size(&ctx.open_set) == 4, "Start should have 4 neighbors");
+
+    uint32_t prev_key = 0;
+    for (int i = 0; i < 4; i++) {
+        uint16_t node;
+        uint32_t key;
+        bool ok = heap_pop_min(&ctx.open_set, &node, &key);
+        TEST_ASSERT(ok, "Pop depth 1 neighbor");
+        TEST_ASSERT(key > prev_key, "BFS sequence keys must be strictly increasing");
+        prev_key = key;
+    }
+}
+
+static void test_start_equals_goal(void)
+{
+    grid_t grid;
+    grid_init(&grid);
+
+    pathfind_context_t ctx;
+    pathfind_init(&ctx, &grid, ALG_ASTAR, HEURISTIC_MANHATTAN);
+    ctx.goal_idx = ctx.start_idx;
+
+    search_status_t st = pathfind_solve(&ctx, &grid);
+    TEST_ASSERT(st == SEARCH_FOUND, "When start equals goal, search must find goal immediately");
+    TEST_ASSERT(ctx.stats.path_found, "Path found must be true");
+    TEST_ASSERT(ctx.stats.path_length == 0, "Path length must be 0 when start equals goal");
+}
+
+static void test_null_safety(void)
+{
+    grid_init(NULL);
+    grid_clear_all(NULL);
+    grid_clear_walls(NULL);
+    grid_clear_search(NULL);
+    TEST_ASSERT(!grid_is_passable(NULL, 0, 0), "grid_is_passable with NULL grid should return false");
+    TEST_ASSERT(grid_get_cell(NULL, 0, 0) == CELL_WALL, "grid_get_cell with NULL grid should return CELL_WALL");
+    grid_set_cell(NULL, 0, 0, CELL_WALL);
+    grid_toggle_wall(NULL, 0, 0);
+    TEST_ASSERT(!grid_set_start(NULL, 0, 0), "grid_set_start with NULL grid should return false");
+    TEST_ASSERT(!grid_set_goal(NULL, 0, 0), "grid_set_goal with NULL grid should return false");
+    point_t nbs[4];
+    TEST_ASSERT(grid_get_neighbors(NULL, 0, 0, NULL) == 0, "grid_get_neighbors with NULL should return 0");
+    TEST_ASSERT(grid_get_neighbors(NULL, 0, 0, nbs) == 2, "grid_get_neighbors valid on NULL grid struct");
+
+    heap_init(NULL);
+    TEST_ASSERT(!heap_push(NULL, 0, 0), "heap_push on NULL heap should fail");
+    TEST_ASSERT(!heap_pop_min(NULL, NULL, NULL), "heap_pop_min on NULL heap should fail");
+    TEST_ASSERT(!heap_decrease_key(NULL, 0, 0), "heap_decrease_key on NULL heap should fail");
+    TEST_ASSERT(!heap_contains(NULL, 0), "heap_contains on NULL heap should return false");
+    TEST_ASSERT(heap_is_empty(NULL), "heap_is_empty on NULL heap should return true");
+    TEST_ASSERT(heap_size(NULL) == 0, "heap_size on NULL heap should return 0");
+
+    grid_t grid;
+    grid_init(&grid);
+    pathfind_context_t ctx;
+    pathfind_init(NULL, &grid, ALG_ASTAR, HEURISTIC_MANHATTAN);
+    pathfind_init(&ctx, NULL, ALG_ASTAR, HEURISTIC_MANHATTAN);
+    TEST_ASSERT(pathfind_step(NULL, &grid) == SEARCH_EXHAUSTED, "pathfind_step on NULL ctx should return SEARCH_EXHAUSTED");
+    TEST_ASSERT(pathfind_step(&ctx, NULL) == SEARCH_EXHAUSTED, "pathfind_step on NULL grid should return SEARCH_EXHAUSTED");
+    TEST_ASSERT(pathfind_solve(NULL, &grid) == SEARCH_EXHAUSTED, "pathfind_solve on NULL ctx should return SEARCH_EXHAUSTED");
+    TEST_ASSERT(pathfind_solve(&ctx, NULL) == SEARCH_EXHAUSTED, "pathfind_solve on NULL grid should return SEARCH_EXHAUSTED");
+
+    maze_generate(NULL, MAZE_PRIMS);
+    maze_generate_prims(NULL);
+    maze_generate_kruskals(NULL);
+    maze_generate_recursive_division(NULL);
+    maze_generate_clear(NULL);
+}
+
 int main(void)
 {
     printf("============================================================\n");
@@ -371,6 +577,7 @@ int main(void)
 
     test_minheap_basic_order();
     test_minheap_decrease_key();
+    test_minheap_push_duplicate();
     test_minheap_capacity();
     test_grid_indexing_and_neighbors();
     test_maze_boundary_and_connectivity();
@@ -378,6 +585,10 @@ int main(void)
     test_heuristics_admissibility();
     test_greedy_bfs_characteristics();
     test_wall_trap_unreachable_goal();
+    test_step_by_step_execution();
+    test_bfs_fifo_order();
+    test_start_equals_goal();
+    test_null_safety();
 
     printf("\nTest Results:\n");
     printf("  Total assertions checked : %d\n", total_assertions);
@@ -393,3 +604,4 @@ int main(void)
         return 1;
     }
 }
+

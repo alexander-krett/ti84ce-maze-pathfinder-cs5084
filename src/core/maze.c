@@ -31,6 +31,8 @@ const char *maze_type_name(maze_type_t type)
         return "Kruskal's";
     case MAZE_RECURSIVE_DIVISION:
         return "Rec Division";
+    case MAZE_CLEAR:
+        return "Open Grid";
     default:
         return "Custom";
     }
@@ -66,6 +68,9 @@ typedef struct {
 
 void maze_generate_prims(grid_t *grid)
 {
+    if (grid == NULL) {
+        return;
+    }
     fill_grid_walls(grid);
 
     bool visited[ROOM_ROWS][ROOM_COLS];
@@ -159,6 +164,9 @@ static void dsu_union(uint8_t parent[], uint8_t rank[], uint8_t root1, uint8_t r
 
 void maze_generate_kruskals(grid_t *grid)
 {
+    if (grid == NULL) {
+        return;
+    }
     fill_grid_walls(grid);
 
     for (int8_t r = 0; r < ROOM_ROWS; r++) {
@@ -267,6 +275,9 @@ static void divide_recursive(grid_t *grid, int8_t x1, int8_t y1, int8_t x2, int8
 
 void maze_generate_recursive_division(grid_t *grid)
 {
+    if (grid == NULL) {
+        return;
+    }
     grid_clear_all(grid);
     enclose_borders(grid);
 
@@ -284,8 +295,19 @@ void maze_generate_recursive_division(grid_t *grid)
     enclose_borders(grid);
 }
 
+void maze_generate_clear(grid_t *grid)
+{
+    if (grid == NULL) {
+        return;
+    }
+    grid_clear_walls(grid);
+}
+
 void maze_generate(grid_t *grid, maze_type_t type)
 {
+    if (grid == NULL) {
+        return;
+    }
     switch (type) {
     case MAZE_PRIMS:
         maze_generate_prims(grid);
@@ -295,6 +317,9 @@ void maze_generate(grid_t *grid, maze_type_t type)
         break;
     case MAZE_RECURSIVE_DIVISION:
         maze_generate_recursive_division(grid);
+        break;
+    case MAZE_CLEAR:
+        maze_generate_clear(grid);
         break;
     default:
         maze_generate_prims(grid);

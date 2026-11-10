@@ -131,7 +131,7 @@ int main(void)
             }
         }
 
-        gfx_ce_render(&grid, cursor, &ctx, current_alg, current_heur, current_maze, animated_mode, marker_mode != 0);
+        gfx_ce_render(&grid, cursor, &ctx, current_alg, current_heur, current_maze, animated_mode, marker_mode);
     }
 
     gfx_ce_cleanup();

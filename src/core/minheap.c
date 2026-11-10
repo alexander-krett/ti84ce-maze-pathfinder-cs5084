@@ -48,6 +48,9 @@ static void sift_down(min_heap_t *heap, uint16_t idx)
 
 void heap_init(min_heap_t *heap)
 {
+    if (heap == NULL) {
+        return;
+    }
     heap->size = 0;
     for (uint16_t i = 0; i < HEAP_CAPACITY; i++) {
         heap->pos[i] = -1;
@@ -56,7 +59,7 @@ void heap_init(min_heap_t *heap)
 
 bool heap_push(min_heap_t *heap, uint16_t node, uint32_t key)
 {
-    if (heap->size >= HEAP_CAPACITY || node >= HEAP_CAPACITY) {
+    if (heap == NULL || node >= HEAP_CAPACITY) {
         return false;
     }
 
@@ -64,6 +67,10 @@ bool heap_push(min_heap_t *heap, uint16_t node, uint32_t key)
         if (key < heap->data[heap->pos[node]].key) {
             return heap_decrease_key(heap, node, key);
         }
+        return false;
+    }
+
+    if (heap->size >= HEAP_CAPACITY) {
         return false;
     }
 
@@ -79,7 +86,7 @@ bool heap_push(min_heap_t *heap, uint16_t node, uint32_t key)
 
 bool heap_pop_min(min_heap_t *heap, uint16_t *node_out, uint32_t *key_out)
 {
-    if (heap->size == 0) {
+    if (heap == NULL || heap->size == 0) {
         return false;
     }
 
@@ -104,7 +111,7 @@ bool heap_pop_min(min_heap_t *heap, uint16_t *node_out, uint32_t *key_out)
 
 bool heap_decrease_key(min_heap_t *heap, uint16_t node, uint32_t new_key)
 {
-    if (node >= HEAP_CAPACITY) {
+    if (heap == NULL || node >= HEAP_CAPACITY) {
         return false;
     }
 
@@ -124,7 +131,7 @@ bool heap_decrease_key(min_heap_t *heap, uint16_t node, uint32_t new_key)
 
 bool heap_contains(const min_heap_t *heap, uint16_t node)
 {
-    if (node >= HEAP_CAPACITY) {
+    if (heap == NULL || node >= HEAP_CAPACITY) {
         return false;
     }
     return (heap->pos[node] != -1);
@@ -132,10 +139,16 @@ bool heap_contains(const min_heap_t *heap, uint16_t node)
 
 bool heap_is_empty(const min_heap_t *heap)
 {
+    if (heap == NULL) {
+        return true;
+    }
     return (heap->size == 0);
 }
 
 uint16_t heap_size(const min_heap_t *heap)
 {
+    if (heap == NULL) {
+        return 0;
+    }
     return heap->size;
 }

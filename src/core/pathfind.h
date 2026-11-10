@@ -15,6 +15,7 @@ typedef struct {
     heuristic_t heuristic;
     search_stats_t stats;
     search_status_t status;
+    uint32_t bfs_seq;
     uint16_t start_idx;
     uint16_t goal_idx;
 } pathfind_context_t;

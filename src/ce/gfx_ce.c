@@ -18,24 +18,23 @@
 #define COLOR_HUD_BG    10
 #define COLOR_GRID_LINE 11
 
-static const uint16_t ce_palette[16] = {
-    gfx_RGBTo1555(16, 18, 24),   /* 0: Background */
-    gfx_RGBTo1555(55, 60, 72),   /* 1: Wall (Charcoal) */
-    gfx_RGBTo1555(24, 28, 38),   /* 2: Empty cell */
-    gfx_RGBTo1555(40, 220, 90),  /* 3: Start (Green) */
-    gfx_RGBTo1555(235, 55, 55),  /* 4: Goal (Red) */
-    gfx_RGBTo1555(40, 210, 235), /* 5: Open Set (Cyan) */
-    gfx_RGBTo1555(240, 155, 35), /* 6: Closed Set (Amber) */
-    gfx_RGBTo1555(255, 235, 50), /* 7: Path (Yellow) */
-    gfx_RGBTo1555(255, 255, 255),/* 8: Cursor */
-    gfx_RGBTo1555(245, 245, 245),/* 9: Text */
-    gfx_RGBTo1555(32, 36, 48),   /* 10: HUD BG */
-    gfx_RGBTo1555(38, 42, 54),   /* 11: Grid line */
-    0, 0, 0, 0
-};
+static uint16_t ce_palette[16];
 
 void gfx_ce_init(void)
 {
+    ce_palette[0]  = gfx_RGBTo1555(16, 18, 24);   /* 0: Background */
+    ce_palette[1]  = gfx_RGBTo1555(55, 60, 72);   /* 1: Wall (Charcoal) */
+    ce_palette[2]  = gfx_RGBTo1555(24, 28, 38);   /* 2: Empty cell */
+    ce_palette[3]  = gfx_RGBTo1555(40, 220, 90);  /* 3: Start (Green) */
+    ce_palette[4]  = gfx_RGBTo1555(235, 55, 55);  /* 4: Goal (Red) */
+    ce_palette[5]  = gfx_RGBTo1555(40, 210, 235); /* 5: Open Set (Cyan) */
+    ce_palette[6]  = gfx_RGBTo1555(240, 155, 35); /* 6: Closed Set (Amber) */
+    ce_palette[7]  = gfx_RGBTo1555(255, 235, 50); /* 7: Path (Yellow) */
+    ce_palette[8]  = gfx_RGBTo1555(255, 255, 255);/* 8: Cursor */
+    ce_palette[9]  = gfx_RGBTo1555(245, 245, 245);/* 9: Text */
+    ce_palette[10] = gfx_RGBTo1555(32, 36, 48);   /* 10: HUD BG */
+    ce_palette[11] = gfx_RGBTo1555(38, 42, 54);   /* 11: Grid line */
+
     gfx_Begin();
     gfx_SetDrawBuffer();
     gfx_SetPalette(ce_palette, sizeof(ce_palette), 0);
@@ -75,7 +74,7 @@ void gfx_ce_render(const grid_t *grid,
                    heuristic_t heur,
                    maze_type_t maze,
                    bool animated_mode,
-                   bool marker_mode)
+                   uint8_t marker_mode)
 {
     /* Top HUD */
     gfx_SetColor(COLOR_HUD_BG);
@@ -113,7 +112,13 @@ void gfx_ce_render(const grid_t *grid,
     /* Cursor */
     int cur_px = cursor.x * CELL_SIZE_PX;
     int cur_py = HUD_TOP_HEIGHT + cursor.y * CELL_SIZE_PX;
-    gfx_SetColor(marker_mode ? COLOR_START : COLOR_CURSOR);
+    uint8_t cur_col = COLOR_CURSOR;
+    if (marker_mode == 1) {
+        cur_col = COLOR_START;
+    } else if (marker_mode == 2) {
+        cur_col = COLOR_GOAL;
+    }
+    gfx_SetColor(cur_col);
     gfx_Rectangle(cur_px, cur_py, CELL_SIZE_PX, CELL_SIZE_PX);
     gfx_Rectangle(cur_px + 1, cur_py + 1, CELL_SIZE_PX - 2, CELL_SIZE_PX - 2);
 
@@ -156,7 +161,7 @@ void gfx_ce_render(const grid_t *grid,
                    heuristic_t heur,
                    maze_type_t maze,
                    bool animated_mode,
-                   bool marker_mode)
+                   uint8_t marker_mode)
 {
     (void)grid;
     (void)cursor;

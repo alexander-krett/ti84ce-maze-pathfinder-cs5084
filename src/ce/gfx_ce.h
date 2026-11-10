@@ -15,6 +15,6 @@ void gfx_ce_render(const grid_t *grid,
                    heuristic_t heur,
                    maze_type_t maze,
                    bool animated_mode,
-                   bool marker_mode);
+                   uint8_t marker_mode);
 
 #endif /* PATHFIND_GFX_CE_H */

@@ -42,6 +42,12 @@ uint32_t pathfind_compute_heuristic(heuristic_t heur, point_t a, point_t b)
         return max_d * STEP_COST;
     }
 
+    case HEURISTIC_OCTILE: {
+        uint32_t max_d = (dx > dy) ? (uint32_t)dx : (uint32_t)dy;
+        uint32_t min_d = (dx > dy) ? (uint32_t)dy : (uint32_t)dx;
+        return max_d * STEP_COST + min_d * 4UL;
+    }
+
     default:
         return 0;
     }
@@ -72,6 +78,8 @@ const char *pathfind_heuristic_name(heuristic_t heur)
         return "Euclidean";
     case HEURISTIC_CHEBYSHEV:
         return "Chebyshev";
+    case HEURISTIC_OCTILE:
+        return "Octile";
     default:
         return "None";
     }
@@ -79,6 +87,9 @@ const char *pathfind_heuristic_name(heuristic_t heur)
 
 void pathfind_init(pathfind_context_t *ctx, grid_t *grid, algorithm_t alg, heuristic_t heur)
 {
+    if (ctx == NULL || grid == NULL) {
+        return;
+    }
     ctx->algorithm = alg;
     ctx->heuristic = heur;
     ctx->start_idx = grid_point_to_index(grid->start.x, grid->start.y);
@@ -90,6 +101,7 @@ void pathfind_init(pathfind_context_t *ctx, grid_t *grid, algorithm_t alg, heuri
     ctx->stats.execution_time_us = 0;
     ctx->stats.path_found = false;
     ctx->status = SEARCH_IN_PROGRESS;
+    ctx->bfs_seq = 0;
 
     grid_clear_search(grid);
 
@@ -118,6 +130,10 @@ void pathfind_init(pathfind_context_t *ctx, grid_t *grid, algorithm_t alg, heuri
 
 search_status_t pathfind_step(pathfind_context_t *ctx, grid_t *grid)
 {
+    if (ctx == NULL || grid == NULL) {
+        return SEARCH_EXHAUSTED;
+    }
+
     if (ctx->status != SEARCH_IN_PROGRESS) {
         return ctx->status;
     }
@@ -138,6 +154,13 @@ search_status_t pathfind_step(pathfind_context_t *ctx, grid_t *grid)
     point_t curr_pt = grid_index_to_point(curr_idx);
 
     if (curr_idx == ctx->goal_idx) {
+        if (curr_idx == ctx->start_idx) {
+            ctx->stats.path_length = 0;
+            ctx->stats.path_found = true;
+            ctx->status = SEARCH_FOUND;
+            return SEARCH_FOUND;
+        }
+
         int16_t p = ctx->parent[curr_idx];
         uint16_t length = 0;
 
@@ -190,8 +213,10 @@ search_status_t pathfind_step(pathfind_context_t *ctx, grid_t *grid)
             case ALG_GREEDY_BFS:
                 f = h;
                 break;
-            case ALG_DIJKSTRA:
             case ALG_BFS:
+                f = ++ctx->bfs_seq;
+                break;
+            case ALG_DIJKSTRA:
             default:
                 f = tentative_g;
                 break;
@@ -218,6 +243,10 @@ search_status_t pathfind_step(pathfind_context_t *ctx, grid_t *grid)
 
 search_status_t pathfind_solve(pathfind_context_t *ctx, grid_t *grid)
 {
+    if (ctx == NULL || grid == NULL) {
+        return SEARCH_EXHAUSTED;
+    }
+
     uint32_t t_start = 0;
     benchmark_timer_start(&t_start);
 

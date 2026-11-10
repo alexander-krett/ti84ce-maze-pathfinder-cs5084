@@ -86,10 +86,18 @@ static void render_sim(const grid_t *grid,
 
             switch (st) {
             case CELL_START:
-                printf("\033[1;92m%c%c\033[0m", is_cursor ? '[' : 'S', is_cursor ? ']' : ' ');
+                if (is_cursor) {
+                    printf("\033[1;92;7mS \033[0m");
+                } else {
+                    printf("\033[1;92mS \033[0m");
+                }
                 break;
             case CELL_GOAL:
-                printf("\033[1;91m%c%c\033[0m", is_cursor ? '[' : 'G', is_cursor ? ']' : ' ');
+                if (is_cursor) {
+                    printf("\033[1;91;7mG \033[0m");
+                } else {
+                    printf("\033[1;91mG \033[0m");
+                }
                 break;
             case CELL_WALL:
                 if (is_cursor) {
@@ -99,13 +107,25 @@ static void render_sim(const grid_t *grid,
                 }
                 break;
             case CELL_PATH:
-                printf("\033[1;93m%c%c\033[0m", is_cursor ? '[' : '=', is_cursor ? ']' : '=');
+                if (is_cursor) {
+                    printf("\033[1;93;7m==\033[0m");
+                } else {
+                    printf("\033[1;93m==\033[0m");
+                }
                 break;
             case CELL_OPEN:
-                printf("\033[36m%c%c\033[0m", is_cursor ? '[' : '.', is_cursor ? ']' : '.');
+                if (is_cursor) {
+                    printf("\033[36;7m..\033[0m");
+                } else {
+                    printf("\033[36m .\033[0m");
+                }
                 break;
             case CELL_CLOSED:
-                printf("\033[33m%c%c\033[0m", is_cursor ? '[' : '*', is_cursor ? ']' : '*');
+                if (is_cursor) {
+                    printf("\033[33;7m**\033[0m");
+                } else {
+                    printf("\033[33m *\033[0m");
+                }
                 break;
             case CELL_EMPTY:
             default:
@@ -146,7 +166,7 @@ static void render_sim(const grid_t *grid,
     }
 
     /* Legend and Controls */
-    printf("\033[90m Controls: [Arrows/WASD] Move | [Space/Enter] Wall | [S] Start | [G] Goal\n"
+    printf("\033[90m Controls: [Arrows/wasd] Move | [Space/Enter] Wall | [S/O] Start | [G] Goal\n"
            "           [1/A] Algorithm | [2/H] Heuristic | [3/M] Maze | [4/R] Mode   \n"
            "           [5/X] Run/Clear Search | [C] Clear Overlay | [Q] Quit         \033[0m\n");
     fflush(stdout);
@@ -213,17 +233,22 @@ int main(void)
                     if (cursor.y > 0) cursor.y--;
                     break;
                 case 's':
-                case 'S':
-                    /* If cursor is on an empty cell or wall, set start */
-                    grid_set_start(&grid, cursor.x, cursor.y);
+                    if (cursor.y < GRID_HEIGHT - 1) cursor.y++;
                     break;
                 case 'a':
-                case 'A':
-                    current_alg = (algorithm_t)((current_alg + 1) % ALG_COUNT);
+                    if (cursor.x > 0) cursor.x--;
                     break;
                 case 'd':
                 case 'D':
                     if (cursor.x < GRID_WIDTH - 1) cursor.x++;
+                    break;
+                case 'S':
+                case 'o':
+                case 'O':
+                    grid_set_start(&grid, cursor.x, cursor.y);
+                    break;
+                case 'A':
+                    current_alg = (algorithm_t)((current_alg + 1) % ALG_COUNT);
                     break;
                 case 'g':
                 case 'G':
