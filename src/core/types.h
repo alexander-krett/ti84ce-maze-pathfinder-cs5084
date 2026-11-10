@@ -55,6 +55,7 @@ typedef enum {
     MAZE_PRIMS = 0,
     MAZE_KRUSKALS,
     MAZE_RECURSIVE_DIVISION,
+    MAZE_CLEAR,
     MAZE_COUNT
 } maze_type_t;
 
