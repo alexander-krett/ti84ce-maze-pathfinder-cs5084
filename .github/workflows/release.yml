@@ -208,7 +208,7 @@ jobs:
           - **Calculator (TI-BASIC Edition):** Send \`PATHBAS.8xp\` to **RAM** via TI Connect CE, then press **PRGM -> PATHBAS -> ENTER** twice.
           - **Desktop Simulator (Linux):** Extract the archive and run \`./pathfind_sim\` in a terminal.
           - **Desktop Simulator (macOS):** Extract the archive and clear browser quarantine before running: \`xattr -d com.apple.quarantine pathfind_sim && ./pathfind_sim\`.
-          - **Web Demo (No Install):** Run the WebAssembly sandbox directly at https://alexander-krett.github.io/ti84ce-project/ .
+          - **Web Demo (No Install):** Run the WebAssembly sandbox directly at https://alexander-krett.github.io/ti84ce-maze-pathfinder-cs5084/ .
 
           ### Calculator Controls
 

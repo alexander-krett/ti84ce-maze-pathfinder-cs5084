@@ -1,12 +1,12 @@
 # TI-84 Plus CE Pathfinding Sandbox
 
-[![CI](https://github.com/alexander-krett/ti84ce-project/actions/workflows/ci.yml/badge.svg)](https://github.com/alexander-krett/ti84ce-project/actions/workflows/ci.yml)
-[![Pages](https://github.com/alexander-krett/ti84ce-project/actions/workflows/pages.yml/badge.svg)](https://alexander-krett.github.io/ti84ce-project/)
+[![CI](https://github.com/alexander-krett/ti84ce-maze-pathfinder-cs5084/actions/workflows/ci.yml/badge.svg)](https://github.com/alexander-krett/ti84ce-maze-pathfinder-cs5084/actions/workflows/ci.yml)
+[![Pages](https://github.com/alexander-krett/ti84ce-maze-pathfinder-cs5084/actions/workflows/pages.yml/badge.svg)](https://alexander-krett.github.io/ti84ce-maze-pathfinder-cs5084/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Maze generation and pathfinding visualization for the TI-84 Plus CE, built around a portable C11 algorithmic core, native desktop tests, an interactive terminal simulator, a WebAssembly browser demo, a native eZ80 C edition (`PATHFIND.8xp`), and a standalone TI-BASIC edition (`PATHBAS.8xp`).
 
-- **Live Browser Sandbox:** [alexander-krett.github.io/ti84ce-project](https://alexander-krett.github.io/ti84ce-project/) (runs `src/core/` compiled to WebAssembly)
+- **Live Browser Sandbox:** [alexander-krett.github.io/ti84ce-maze-pathfinder-cs5084](https://alexander-krett.github.io/ti84ce-maze-pathfinder-cs5084/) (runs `src/core/` compiled to WebAssembly)
 
 ## Features
 
@@ -17,7 +17,7 @@ Maze generation and pathfinding visualization for the TI-84 Plus CE, built aroun
 
 ## Downloads & Releases
 
-Prebuilt packages are published on the [GitHub Releases](https://github.com/alexander-krett/ti84ce-project/releases) page:
+Prebuilt packages are published on the [GitHub Releases](https://github.com/alexander-krett/ti84ce-maze-pathfinder-cs5084/releases) page:
 
 - **`PATHFIND.8xp`** - Native eZ80 C edition (requires an OS that can launch native eZ80 programs, verified on OS 5.4.0.0034).
 - **`PATHBAS.8xp`** - Standalone editable TI-BASIC edition for stock TI-84 Plus CE OS.
