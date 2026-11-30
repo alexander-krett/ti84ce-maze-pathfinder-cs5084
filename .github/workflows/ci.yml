@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build and Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install clang
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang
+
+      - name: Build host targets and run native tests
+        run: |
+          make -f Makefile.host all
+          make test
+
+      - name: Run CEmu dump assembler tests
+        run: python3 -B scripts/test_cemu.py
+
+      - name: Build TI-BASIC edition
+        run: |
+          make basic
+          test -s dist/ti-basic/PATHBAS.8xp
+
+      - name: Cache CE C Toolchain v15.0
+        id: cache-cedev
+        uses: actions/cache@v4
+        with:
+          path: ~/CEdev
+          key: cedev-linux-v15.0
+
+      - name: Install CE C Toolchain v15.0
+        if: steps.cache-cedev.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o /tmp/CEdev-Linux.tar.gz \
+            https://github.com/CE-Programming/toolchain/releases/download/v15.0/CEdev-Linux.tar.gz
+          tar -xzf /tmp/CEdev-Linux.tar.gz -C "$HOME"
+          rm -f /tmp/CEdev-Linux.tar.gz
+
+      - name: Add CEdev to PATH
+        run: echo "$HOME/CEdev/bin" >> "$GITHUB_PATH"
+
+      - name: Build TI-84 Plus CE C edition
+        run: |
+          cedev-config --version
+          make install-files
+          test -s dist/ti84-plus-ce/PATHFIND.8xp

@@ -6,6 +6,7 @@
 #include <unistd.h>
 #include <termios.h>
 #include <signal.h>
+#include <time.h>
 #include <sys/time.h>
 
 #include "types.h"
@@ -15,6 +16,14 @@
 
 static struct termios orig_termios;
 static bool term_initialized = false;
+
+static void sleep_ms(long ms)
+{
+    struct timespec req;
+    req.tv_sec = ms / 1000;
+    req.tv_nsec = (ms % 1000) * 1000000L;
+    nanosleep(&req, NULL);
+}
 
 static void reset_terminal(void)
 {
@@ -323,11 +332,11 @@ int main(void)
                     break;
                 }
             }
-            usleep(15000); /* ~60 FPS animation pacing */
+            sleep_ms(15); /* ~60 FPS animation pacing */
         }
 
         render_sim(&grid, cursor, &ctx, current_alg, current_heur, current_maze, animated_mode);
-        usleep(16000); /* Frame throttle */
+        sleep_ms(16); /* Frame throttle */
     }
 
     reset_terminal();

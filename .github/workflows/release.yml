@@ -1,0 +1,232 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark release as a prerelease"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-calculator:
+    name: Verify and Build Calculator Packages
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate release inputs
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "${{ github.ref }}" != "refs/heads/main" ]; then
+            echo "::error::Releases must be triggered from the main branch."
+            exit 1
+          fi
+          if [[ ! "$RELEASE_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid version '$RELEASE_VERSION'. Expected SemVer tag such as v1.0.0."
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/${RELEASE_VERSION}" >/dev/null 2>&1; then
+            echo "::error::Tag ${RELEASE_VERSION} already exists on origin."
+            exit 1
+          fi
+
+      - name: Install clang
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang
+
+      - name: Run native tests and CEmu host checks
+        run: |
+          make test
+          python3 -B scripts/test_cemu.py
+
+      - name: Build TI-BASIC edition
+        run: |
+          make basic
+          test -s dist/ti-basic/PATHBAS.8xp
+
+      - name: Cache CE C Toolchain v15.0
+        id: cache-cedev
+        uses: actions/cache@v4
+        with:
+          path: ~/CEdev
+          key: cedev-linux-v15.0
+
+      - name: Install CE C Toolchain v15.0
+        if: steps.cache-cedev.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o /tmp/CEdev-Linux.tar.gz \
+            https://github.com/CE-Programming/toolchain/releases/download/v15.0/CEdev-Linux.tar.gz
+          tar -xzf /tmp/CEdev-Linux.tar.gz -C "$HOME"
+          rm -f /tmp/CEdev-Linux.tar.gz
+
+      - name: Add CEdev to PATH
+        run: echo "$HOME/CEdev/bin" >> "$GITHUB_PATH"
+
+      - name: Build TI-84 Plus CE C edition
+        run: |
+          cedev-config --version
+          make install-files
+          test -s dist/ti84-plus-ce/PATHFIND.8xp
+
+      - name: Package calculator release assets
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          mkdir -p release-calc bundle
+          cp dist/ti84-plus-ce/PATHFIND.8xp release-calc/PATHFIND.8xp
+          cp dist/ti-basic/PATHBAS.8xp release-calc/PATHBAS.8xp
+          cp dist/ti84-plus-ce/PATHFIND.8xp bundle/PATHFIND.8xp
+          cp dist/ti-basic/PATHBAS.8xp bundle/PATHBAS.8xp
+          cp README.md LICENSE bundle/
+          mkdir -p bundle/docs
+          cp docs/ti-basic.md bundle/docs/ti-basic.md
+          (cd bundle && zip -r "../release-calc/ti84ce-pathfind-${RELEASE_VERSION}-calculator.zip" .)
+
+      - name: Upload calculator release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: calculator-assets
+          path: release-calc/*
+
+  build-sim-linux:
+    name: Build Linux Simulator
+    needs: build-calculator
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install clang
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang
+
+      - name: Build and test Linux simulator
+        run: |
+          make test
+          make -f Makefile.host bin/pathfind_sim
+          test -x bin/pathfind_sim
+
+      - name: Package Linux simulator
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          mkdir -p release-sim-linux stage
+          cp bin/pathfind_sim README.md LICENSE stage/
+          tar -czf "release-sim-linux/ti84ce-pathfind-${RELEASE_VERSION}-sim-linux-x86_64.tar.gz" -C stage .
+
+      - name: Upload Linux simulator asset
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-linux-asset
+          path: release-sim-linux/*
+
+  build-sim-macos:
+    name: Build macOS Universal Simulator
+    needs: build-calculator
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build and test macOS universal simulator
+        run: |
+          make test
+          make -f Makefile.host bin/pathfind_sim \
+            CFLAGS="-Wall -Wextra -Werror -pedantic -std=c11 -O2 -Isrc/core -Isrc/host -arch arm64 -arch x86_64"
+          lipo -info bin/pathfind_sim
+
+      - name: Package macOS simulator
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          mkdir -p release-sim-macos stage
+          cp bin/pathfind_sim README.md LICENSE stage/
+          tar -czf "release-sim-macos/ti84ce-pathfind-${RELEASE_VERSION}-sim-macos-universal.tar.gz" -C stage .
+
+      - name: Upload macOS simulator asset
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-macos-asset
+          path: release-sim-macos/*
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-calculator, build-sim-linux, build-sim-macos]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download release assets
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate release notes
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          SHORT_SHA: ${{ github.sha }}
+        run: |
+          cat > release-notes.md <<EOF
+          ## TI-84 Plus CE Pathfinding Sandbox ${RELEASE_VERSION}
+
+          Built from \`main\` commit \`${SHORT_SHA:0:7}\`.
+
+          ### Included Packages
+
+          | Asset | Target | Notes |
+          | --- | --- | --- |
+          | \`PATHFIND.8xp\` | TI-84 Plus CE (OS 5.4 / native eZ80) | High-speed C edition built with CE C Toolchain v15.0 |
+          | \`PATHBAS.8xp\` | TI-84 Plus CE (Stock OS) | Standalone editable TI-BASIC edition |
+          | \`ti84ce-pathfind-${RELEASE_VERSION}-calculator.zip\` | TI-84 Plus CE | Combined bundle with both \`.8xp\` programs and documentation |
+          | \`ti84ce-pathfind-${RELEASE_VERSION}-sim-linux-x86_64.tar.gz\` | Linux (x86_64) | Terminal simulator (\`./pathfind_sim\`) |
+          | \`ti84ce-pathfind-${RELEASE_VERSION}-sim-macos-universal.tar.gz\` | macOS (Apple Silicon & Intel) | Universal terminal simulator (\`./pathfind_sim\`) |
+
+          ### Quick Start
+
+          - **Calculator (C Edition):** Send \`PATHFIND.8xp\` to **RAM** via TI Connect CE, then press **PRGM -> PATHFIND -> ENTER** twice.
+          - **Calculator (TI-BASIC Edition):** Send \`PATHBAS.8xp\` to **RAM** via TI Connect CE, then press **PRGM -> PATHBAS -> ENTER** twice.
+          - **Desktop Simulator:** Extract the archive for your OS and run \`./pathfind_sim\` in a terminal.
+
+          ### Calculator Controls
+
+          | Key | Function |
+          | --- | --- |
+          | **Y= (F1) / ALG** | Cycle algorithm (A*, Dijkstra, Greedy Best-First, BFS) |
+          | **Window (F2) / HEUR** | Cycle heuristic (Manhattan, Euclidean, Chebyshev, Octile) |
+          | **Zoom (F3) / MAZE** | Generate maze (Kruskal's, Prim's, Recursive Division, Clear) |
+          | **Trace (F4) / VIEW** | Toggle animated vs. result-only search |
+          | **Graph (F5) / RUN** | Start search, cancel in progress, or reset result |
+          | **Mode** | Return to TI-OS |
+          EOF
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: TI-84 Plus CE Pathfinding Sandbox ${{ inputs.version }}
+          prerelease: ${{ inputs.prerelease }}
+          body_path: release-notes.md
+          generate_release_notes: true
+          files: release-assets/*
