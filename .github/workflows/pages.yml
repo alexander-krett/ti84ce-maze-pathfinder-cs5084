@@ -1,0 +1,71 @@
+name: Deploy Web Demo to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build WebAssembly Sandbox
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Emscripten
+        uses: emscripten-core/setup-emsdk@v15
+        with:
+          version: latest
+
+      - name: Compile C core to WebAssembly
+        run: |
+          mkdir -p dist/web
+          emcc -std=c11 -O2 -Wall -Wextra -Werror -D_POSIX_C_SOURCE=200809L \
+            -Isrc/core \
+            src/core/grid.c \
+            src/core/minheap.c \
+            src/core/pathfind.c \
+            src/core/maze.c \
+            src/web/web_api.c \
+            -s MODULARIZE=1 \
+            -s EXPORT_NAME=createPathfindModule \
+            -s EXPORTED_FUNCTIONS='["_web_init","_web_grid_width","_web_grid_height","_web_get_cells_ptr","_web_get_start_x","_web_get_start_y","_web_get_goal_x","_web_get_goal_y","_web_toggle_wall","_web_set_wall","_web_set_start","_web_set_goal","_web_clear_search","_web_clear_walls","_web_generate_maze","_web_search_init","_web_search_step","_web_search_solve","_web_get_status","_web_get_nodes_expanded","_web_get_peak_open_set","_web_get_path_length","_web_get_execution_time_us","_web_get_path_found"]' \
+            -s EXPORTED_RUNTIME_METHODS='["HEAPU8"]' \
+            -s ENVIRONMENT=web \
+            -o dist/web/pathfind.js
+          cp web/index.html web/style.css web/app.js dist/web/
+          test -s dist/web/pathfind.js
+          test -s dist/web/pathfind.wasm
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/web
+
+  deploy:
+    name: Deploy to GitHub Pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

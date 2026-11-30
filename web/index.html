@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TI-84 Plus CE Pathfinding Sandbox (WebAssembly)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="page-header">
+      <div>
+        <h1>TI-84 Plus CE Pathfinding Sandbox</h1>
+        <p class="subtitle">
+          Portable C11 maze and graph search engine compiled to WebAssembly.
+        </p>
+      </div>
+      <div class="header-links">
+        <a class="link-pill" href="https://github.com/alexander-krett/ti84ce-project" target="_blank" rel="noopener">GitHub Repo</a>
+        <a class="link-pill link-pill-accent" href="https://github.com/alexander-krett/ti84ce-project/releases" target="_blank" rel="noopener">Download .8xp</a>
+      </div>
+    </header>
+
+    <section class="toolbar" aria-label="Configuration">
+      <label class="control">
+        <span>Algorithm</span>
+        <select id="alg-select">
+          <option value="0">A*</option>
+          <option value="1">Dijkstra</option>
+          <option value="2">Greedy BFS</option>
+          <option value="3">BFS</option>
+        </select>
+      </label>
+
+      <label class="control">
+        <span>Heuristic</span>
+        <select id="heur-select">
+          <option value="0">Manhattan</option>
+          <option value="1">Euclidean</option>
+          <option value="2">Chebyshev</option>
+          <option value="3">Octile</option>
+        </select>
+      </label>
+
+      <label class="control">
+        <span>Maze</span>
+        <select id="maze-select">
+          <option value="0">Prim's</option>
+          <option value="1">Kruskal's</option>
+          <option value="2">Rec Division</option>
+          <option value="3">Open Grid</option>
+        </select>
+      </label>
+
+      <label class="control">
+        <span>Brush (Alpha)</span>
+        <select id="brush-select">
+          <option value="0">Toggle Wall</option>
+          <option value="1">Move Start</option>
+          <option value="2">Move Goal</option>
+        </select>
+      </label>
+
+      <label class="control control-toggle">
+        <span>View</span>
+        <button id="mode-toggle" type="button" class="toggle-btn">Animated</button>
+      </label>
+    </section>
+
+    <section class="calculator-bezel" aria-label="Calculator Display">
+      <div class="hud-top">
+        <span id="hud-top-text">Loading WebAssembly...</span>
+        <span id="hud-cursor-text" class="hud-coords">(16, 10)</span>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="grid-canvas" width="640" height="400"></canvas>
+      </div>
+
+      <div class="hud-bottom">
+        <span id="hud-bottom-text">Ready</span>
+        <div class="stats-inline">
+          <span id="stat-exp">Exp: 0</span>
+          <span id="stat-open">Peak: 0</span>
+          <span id="stat-len">Len: 0</span>
+          <span id="stat-time">Time: 0 us</span>
+        </div>
+      </div>
+
+      <div class="f-bar" role="group" aria-label="Calculator Soft Keys">
+        <button id="btn-f1" type="button" class="f-btn"><span>F1</span>ALG</button>
+        <button id="btn-f2" type="button" class="f-btn"><span>F2</span>HEUR</button>
+        <button id="btn-f3" type="button" class="f-btn"><span>F3</span>MAZE</button>
+        <button id="btn-f4" type="button" class="f-btn"><span>F4</span>VIEW</button>
+        <button id="btn-f5" type="button" class="f-btn f-btn-primary"><span>F5</span>RUN</button>
+      </div>
+    </section>
+
+    <section class="legend-and-actions">
+      <div class="legend" aria-label="Legend">
+        <span><i class="swatch swatch-start"></i>Start</span>
+        <span><i class="swatch swatch-goal"></i>Goal</span>
+        <span><i class="swatch swatch-wall"></i>Wall</span>
+        <span><i class="swatch swatch-open"></i>Frontier</span>
+        <span><i class="swatch swatch-closed"></i>Expanded</span>
+        <span><i class="swatch swatch-path"></i>Path</span>
+      </div>
+
+      <div class="quick-actions">
+        <button id="btn-gen-maze" type="button" class="secondary-btn">Generate Maze</button>
+        <button id="btn-clear-search" type="button" class="secondary-btn">Clear Search</button>
+        <button id="btn-clear-walls" type="button" class="secondary-btn">Clear Walls</button>
+      </div>
+    </section>
+
+    <footer class="help-bar">
+      Click or drag on the grid to paint walls or drag Start/Goal directly.
+      Keyboard: <code>Arrows</code>/<code>WASD</code> move, <code>Space</code>/<code>Enter</code> toggle wall,
+      <code>1</code>-<code>5</code> trigger F1-F5, <code>C</code> clear.
+    </footer>
+  </main>
+
+  <script src="pathfind.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
