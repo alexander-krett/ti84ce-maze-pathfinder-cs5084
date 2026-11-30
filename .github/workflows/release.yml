@@ -51,7 +51,7 @@ jobs:
 
       - name: Run native tests and CEmu host checks
         run: |
-          make test
+          make -f Makefile.host CC=clang test
           python3 -B scripts/test_cemu.py
 
       - name: Build TI-BASIC edition
@@ -119,8 +119,8 @@ jobs:
 
       - name: Build and test Linux simulator
         run: |
-          make test
-          make -f Makefile.host bin/pathfind_sim
+          make -f Makefile.host CC=clang test
+          make -f Makefile.host CC=clang bin/pathfind_sim
           test -x bin/pathfind_sim
 
       - name: Package Linux simulator
@@ -150,7 +150,7 @@ jobs:
         run: |
           make test
           make -f Makefile.host bin/pathfind_sim \
-            CFLAGS="-Wall -Wextra -Werror -pedantic -std=c11 -O2 -Isrc/core -Isrc/host -arch arm64 -arch x86_64"
+            CFLAGS="-Wall -Wextra -Werror -pedantic -std=c11 -O2 -D_POSIX_C_SOURCE=200809L -Isrc/core -Isrc/host -arch arm64 -arch x86_64"
           lipo -info bin/pathfind_sim
 
       - name: Package macOS simulator

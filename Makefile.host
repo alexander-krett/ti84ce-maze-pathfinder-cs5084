@@ -1,5 +1,5 @@
 CC ?= clang
-CFLAGS ?= -Wall -Wextra -Werror -pedantic -std=c11 -O2 -Isrc/core -Isrc/host
+CFLAGS ?= -Wall -Wextra -Werror -pedantic -std=c11 -O2 -D_POSIX_C_SOURCE=200809L -Isrc/core -Isrc/host
 BIN_DIR = bin
 
 CORE_SRCS = src/core/grid.c src/core/minheap.c src/core/pathfind.c src/core/maze.c

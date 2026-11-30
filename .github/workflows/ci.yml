@@ -28,8 +28,7 @@ jobs:
 
       - name: Build host targets and run native tests
         run: |
-          make -f Makefile.host all
-          make test
+          make -f Makefile.host CC=clang all test
 
       - name: Run CEmu dump assembler tests
         run: python3 -B scripts/test_cemu.py
