@@ -21,6 +21,8 @@ typedef struct {
 } input_events_t;
 
 void input_ce_init(void);
-void input_ce_scan(input_events_t *events);
+void input_ce_cleanup(void);
+/* Returns false if the keypad scan times out. */
+bool input_ce_scan(input_events_t *events);
 
 #endif /* PATHFIND_INPUT_CE_H */

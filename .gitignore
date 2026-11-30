@@ -1,5 +1,14 @@
 # Build artifacts
 bin/
+/obj/
+/dist/
 *.o
 *.8xp
 .DS_Store
+__pycache__/
+*.pyc
+
+# ROM images, CEmu workspace, and dump segments
+cemu/
+*.rom
+ROMData*.8xv

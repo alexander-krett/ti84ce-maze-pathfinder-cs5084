@@ -8,7 +8,8 @@
 void gfx_ce_init(void);
 void gfx_ce_cleanup(void);
 
-void gfx_ce_render(const grid_t *grid,
+/* Returns false if the LCD does not latch the completed frame. */
+bool gfx_ce_render(const grid_t *grid,
                    point_t cursor,
                    const pathfind_context_t *ctx,
                    algorithm_t alg,

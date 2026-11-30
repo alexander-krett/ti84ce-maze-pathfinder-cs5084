@@ -3,6 +3,7 @@ CFLAGS ?= -Wall -Wextra -Werror -pedantic -std=c11 -O2 -Isrc/core -Isrc/host
 BIN_DIR = bin
 
 CORE_SRCS = src/core/grid.c src/core/minheap.c src/core/pathfind.c src/core/maze.c
+CORE_HEADERS = $(wildcard src/core/*.h)
 TEST_SRCS = $(CORE_SRCS) src/host/test_main.c
 SIM_SRCS  = $(CORE_SRCS) src/host/sim_main.c
 
@@ -16,10 +17,10 @@ all: $(TEST_BIN) $(SIM_BIN)
 $(BIN_DIR):
 	mkdir -p $(BIN_DIR)
 
-$(TEST_BIN): $(TEST_SRCS) | $(BIN_DIR)
+$(TEST_BIN): $(TEST_SRCS) $(CORE_HEADERS) Makefile.host | $(BIN_DIR)
 	$(CC) $(CFLAGS) $(TEST_SRCS) -o $(TEST_BIN)
 
-$(SIM_BIN): $(SIM_SRCS) | $(BIN_DIR)
+$(SIM_BIN): $(SIM_SRCS) $(CORE_HEADERS) Makefile.host | $(BIN_DIR)
 	$(CC) $(CFLAGS) $(SIM_SRCS) -o $(SIM_BIN)
 
 test: $(TEST_BIN)

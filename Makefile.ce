@@ -1,0 +1,29 @@
+NAME = PATHFIND
+DESCRIPTION = "Pathfinding & Maze Sandbox"
+COMPRESSED = YES
+ARCHIVED = NO
+
+CFLAGS = -Wall -Wextra -Oz -D__TARGET_84PCE__ -Isrc/core -Isrc/ce
+CXXFLAGS = -Wall -Wextra -Oz -D__TARGET_84PCE__ -Isrc/core -Isrc/ce
+
+SRCDIR = src/ce
+EXTRA_C_SOURCES = src/core/grid.c src/core/minheap.c src/core/pathfind.c src/core/maze.c
+
+.DEFAULT_GOAL := install-files
+
+CEDEV_MAKEFILE := $(shell cedev-config --makefile 2>/dev/null)
+ifeq ($(CEDEV_MAKEFILE),)
+$(error CE C Toolchain (cedev-config) not found on PATH. Install CEdev and add its bin directory to PATH)
+endif
+include $(CEDEV_MAKEFILE)
+
+INSTALL_DIR = dist/ti84-plus-ce
+
+.PHONY: build install-files stage-install-files
+install-files: build
+
+install-files stage-install-files:
+	@mkdir -p "$(INSTALL_DIR)"
+	@cp "$(BINDIR)/$(TARGET)" "$(INSTALL_DIR)/"
+	@rm -f "$(INSTALL_DIR)"/*.8xv
+	@echo "TI-84 Plus CE installation file: $(INSTALL_DIR)/$(TARGET)"

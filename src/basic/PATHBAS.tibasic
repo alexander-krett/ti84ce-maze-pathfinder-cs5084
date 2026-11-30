@@ -1,0 +1,631 @@
+# Grid indices are one-based, with columns changing fastest.
+# PBG: 0 empty, 1 wall, 2 open, 3 closed, 4 path.
+# PBH, PBV, PBP and PBJ are reused by maze generation.
+# Search uses PBH for the frontier, PBV for priority by cell,
+# PBP for predecessors, PBJ for heap position, and PBC for cost.
+# PBD holds dirty cell indices. PBT holds expanded, peak, moves,
+# elapsed seconds, and start time.
+# A/B select algorithm/heuristic, C cursor, S/G start/goal,
+# F search state, M animation, N next maze, O marker mode, R seed.
+
+Func
+Full
+Float
+AxesOff
+GridOff
+CoordOff
+PlotsOff
+FnOff
+BackgroundOff
+0->Xmin
+264->Xmax
+0->Ymin
+164->Ymax
+0->A
+0->B
+0->M
+1->N
+0->O
+0->F
+22136->R
+323->S
+350->G
+337->C
+640->dim(@PBG)
+640->dim(@PBC)
+640->dim(@PBP)
+640->dim(@PBH)
+640->dim(@PBV)
+640->dim(@PBJ)
+700->dim(@PBD)
+{0,0,0,0,0}->@PBT
+{20,12,18,15,19,14,11}->@PBL
+Fill(0,@PBG)
+Goto FR
+
+# Main editing loop. Internal actions jump only from outside blocks.
+Lbl ED
+Repeat K
+  getKey->K
+End
+If K=22
+  Goto EX
+If K=15 and F=0
+  Goto SI
+If K=15 or K=45
+  Goto RS
+If K=13
+  Goto MA
+0->D
+0->E
+C->I
+If K=11
+  remainder(A+1,4)->A
+If K=12
+  remainder(B+1,4)->B
+If K=14
+  1-M->M
+If K=31
+Then
+  remainder(O+1,3)->O
+  If O=1
+    S->C
+  If O=2
+    G->C
+End
+If K=24 and remainder(C-1,32)>0
+  C-1->C
+If K=26 and remainder(C,32)>0
+  C+1->C
+If K=25 and C>32
+  C-32->C
+If K=34 and C<=608
+  C+32->C
+If C!=I
+Then
+  2->D
+  I->@PBD(1)
+  C->@PBD(2)
+  If O=1 and C!=G
+  Then
+    D+1->D
+    S->@PBD(D)
+    C->S
+    0->@PBG(S)
+    C->E
+  End
+  If O=2 and C!=S
+  Then
+    D+1->D
+    G->@PBD(D)
+    C->G
+    0->@PBG(G)
+    C->E
+  End
+End
+If (K=105 or K=21) and O=0 and C!=S and C!=G
+Then
+  1-(@PBG(C)=1)->@PBG(C)
+  1->D
+  C->@PBD(1)
+  C->E
+End
+Goto DR
+
+Lbl RS
+If K=45 and F=0
+Then
+  Fill(0,@PBG)
+Else
+  @PBG=1->@PBG
+End
+0->F
+Goto FR
+
+# A full draw coalesces each row of walls into solid horizontal runs.
+Lbl FR
+ClrDraw
+Line(2,137,259,137,1,22,1)
+Line(2,36,259,36,1,22,1)
+Line(2,36,2,137,1,22,1)
+Line(259,36,259,137,1,22,1)
+Line(2,20,262,20,1,12,1)
+Line(2,3,262,3,1,12,1)
+For(X,2,262,52)
+  Line(X,3,X,20,1,12,1)
+End
+TextColor(12)
+Text(146,17,"ALG")
+Text(146,64,"HEUR")
+Text(146,115,"MAZE")
+Text(146,168,"VIEW")
+If sum(@PBG=1)
+Then
+  For(J,0,19)
+    0->L
+    136-5J->Y
+    For(I,1,33)
+      0->U
+      If I<=32
+        @PBG(32J+I)=1->U
+      If U and L=0
+        I->L
+      If not(U) and L
+      Then
+        3+8(L-1)->X
+        2+8(I-1)->V
+        Line(X,Y,V,Y,1,12,2)
+        Line(X,Y-2,V,Y-2,1,12,2)
+        Line(X,Y-4,V,Y-4,1,12,1)
+        0->L
+      End
+    End
+  End
+End
+{S,G,C}->@PBD
+3->D
+700->dim(@PBD)
+0->E
+1->W
+Goto DW
+
+# Incremental draws retain the frame. E is the tile changed by an edit.
+Lbl AR
+0->K
+0->E
+Lbl DR
+0->W
+Lbl DW
+If D
+Then
+  For(Q,1,D)
+    @PBD(Q)->I
+    @PBG(I)->U
+    If I=S
+      5->U
+    If I=G and I!=S
+      6->U
+    If I=C or U>1 or not(W)
+    Then
+      3+8remainder(I-1,32)->X
+      136-5int((I-1)/32)->Y
+      If not(W) and (U=1 or I=E)
+      Then
+        20-(U=1)*8->V
+        Line(X,Y,X+7,Y,1,V,2)
+        Line(X,Y-2,X+7,Y-2,1,V,2)
+        Line(X,Y-4,X+7,Y-4,1,V,1)
+      End
+      If U>1 or (U=0 and not(W))
+        Line(X+1,Y-1,X+6,Y-1,1,@PBL(U+1),2)
+      If I=C and (W or K)
+      Then
+        Pxl-On(167-Y,X+2,13)
+        Pxl-On(167-Y,X+3,13)
+        Pxl-On(167-Y,X+4,13)
+      Else
+        If not(W) and U!=1 and K
+        Then
+          Pxl-Off(167-Y,X+2)
+          Pxl-Off(167-Y,X+3)
+          Pxl-Off(167-Y,X+4)
+        End
+      End
+    End
+  End
+End
+0->D
+If F=1
+  Goto SU
+If not(W) and (K=21 or K=24 or K=25 or K=26 or K=34 or K=105)
+  Goto KE
+# Each graph-screen space clears two pixels.
+Text(0,0,"                                                                                                                                    ")
+Text(13,0,"                                                                                                                                    ")
+Text(130,0,"                                                                                                                                    ")
+Text(146,214,"                       ")
+Text(0,0,sub("A*      DIJKSTRAGREEDY  BFS     ",8A+1,8))
+If A=0 or A=2
+  Text(0,63,sub("MANHATTAN EUCLIDEAN CHEBYSHEV OCTILE    ",10B+1,10))
+Text(0,150,sub("RESULTANIM  ",6M+1,6))
+Text(0,211,sub("EDIT STARTGOAL ",5O+1,5))
+Text(13,0,"NEXT ",sub("PRIM      KRUSKAL   DIVISION  OPEN      ",10N+1,10))
+Text(13,116,"2ND WALL  ALPHA MARKER")
+If F=0
+Then
+  Text(130,0,"ARROWS MOVE   CLEAR RESET   MODE EXIT")
+  Text(146,227,"RUN")
+Else
+  If F=2
+    Text(130,0,"EXP ",@PBT(1),"   PK ",@PBT(2),"   LEN ",@PBT(3),"   T ",@PBT(4)," S")
+  If F=3
+    Text(130,0,"NO PATH   EXP ",@PBT(1),"   PK ",@PBT(2),"   T ",@PBT(4)," S")
+  Text(146,218,"RESET")
+End
+Lbl KE
+0->K
+Goto ED
+Lbl SU
+Text(130,88,"EXP ",@PBT(1),"    ")
+Goto SB
+
+# Search initialization. H is the FIFO head, T is the tail or heap size.
+Lbl SI
+Fill(0,@PBP)
+Fill(0,@PBJ)
+Fill(9999,@PBC)
+{0,1,0,0,0}->@PBT
+1->H
+1->T
+S->@PBH(1)
+1->@PBJ(S)
+0->@PBC(S)
+0->@PBV(S)
+0->D
+1->F
+Text(130,0,"                                                                                                                                    ")
+Text(146,214,"                       ")
+Text(130,0,"SEARCHING")
+Text(146,215,"CANCEL")
+startTmr->@PBT(5)
+Lbl SB
+getKey->K
+If K=22
+  Goto EX
+If K=45 or K=15
+  Goto RS
+For(Z,1,8)
+  If T>=H and F=1
+  Then
+    If A=3
+    Then
+      @PBH(H)->I
+      H+1->H
+    Else
+      @PBH(1)->I
+      @PBH(T)->L
+      T-1->T
+      1->P
+      While 2P<=T
+        2P->Q
+        If Q<T
+        Then
+          If @PBV(@PBH(Q+1))<@PBV(@PBH(Q))
+            Q+1->Q
+        End
+        If @PBV(L)<=@PBV(@PBH(Q))
+        Then
+          T+1->Q
+        Else
+          @PBH(Q)->@PBH(P)
+          P->@PBJ(@PBH(P))
+          Q->P
+        End
+        If Q>T
+        Then
+          L->@PBH(P)
+          P->@PBJ(L)
+          T+1->P
+        End
+      End
+      If P<=T
+      Then
+        L->@PBH(P)
+        P->@PBJ(L)
+      End
+    End
+    @PBT(1)+1->@PBT(1)
+    If I=G
+    Then
+      2->F
+    Else
+      If I!=S
+      Then
+        3->@PBG(I)
+        If M
+        Then
+          D+1->D
+          I->@PBD(D)
+        End
+      End
+      For(J,1,4)
+        0->E
+        If J=1 and I>32
+          I-32->E
+        If J=2 and I<=608
+          I+32->E
+        If J=3 and remainder(I-1,32)>0
+          I-1->E
+        If J=4 and remainder(I,32)>0
+          I+1->E
+        If E
+        Then
+          If @PBG(E)!=1 and @PBG(E)!=3 and @PBC(I)+10<@PBC(E)
+          Then
+            I->@PBP(E)
+            @PBC(I)+10->@PBC(E)
+            If A=3
+            Then
+              T+1->T
+              E->@PBH(T)
+              max(@PBT(2),T-H+1)->@PBT(2)
+            Else
+              0->L
+              If A!=1
+              Then
+                abs(remainder(E-1,32)-remainder(G-1,32))->U
+                abs(int((E-1)/32)-int((G-1)/32))->V
+                If B=0
+                  10(U+V)->L
+                If B=1
+                  int(sqrt(100(U^2+V^2)))->L
+                If B=2
+                  10max(U,V)->L
+                If B=3
+                  10max(U,V)+4min(U,V)->L
+              End
+              If A!=2
+                L+@PBC(E)->L
+              L->@PBV(E)
+              @PBJ(E)->P
+              If P=0
+              Then
+                T+1->T
+                T->P
+                max(@PBT(2),T)->@PBT(2)
+              End
+              While P>1
+                int(P/2)->Q
+                If @PBV(E)<@PBV(@PBH(Q))
+                Then
+                  @PBH(Q)->@PBH(P)
+                  P->@PBJ(@PBH(P))
+                  Q->P
+                Else
+                  E->@PBH(P)
+                  P->@PBJ(E)
+                  0->P
+                End
+              End
+              If P=1
+              Then
+                E->@PBH(1)
+                1->@PBJ(E)
+              End
+            End
+            If @PBG(E)=0 and E!=G
+            Then
+              2->@PBG(E)
+              D+1->D
+              E->@PBD(D)
+            End
+          End
+        End
+      End
+    End
+  End
+End
+If F=2
+  Goto FP
+If T<H
+  3->F
+If F=3
+  Goto FT
+If M
+  Goto AR
+Goto SB
+
+Lbl FP
+G->I
+While I!=S
+  @PBT(3)+1->@PBT(3)
+  @PBP(I)->I
+  If I!=S
+  Then
+    4->@PBG(I)
+    If M
+    Then
+      D+1->D
+      I->@PBD(D)
+    End
+  End
+End
+Lbl FT
+checkTmr(@PBT(5))->@PBT(4)
+Goto AR
+
+# Maze setup. All generated mazes use rooms at odd x and y.
+Lbl MA
+Text(130,0,"                                                                                                                                    ")
+Text(130,0,"GENERATING MAZE")
+0->F
+0->O
+If N=3
+Then
+  Fill(0,@PBG)
+Else
+  34->S
+  574->G
+  If N=2
+  Then
+    Fill(0,@PBG)
+    For(I,1,32)
+      1->@PBG(I)
+      1->@PBG(I+576)
+      1->@PBG(I+608)
+    End
+    For(I,1,609,32)
+      1->@PBG(I)
+      1->@PBG(I+30)
+      1->@PBG(I+31)
+    End
+  Else
+    Fill(1,@PBG)
+  End
+End
+If N=0
+  Goto MP
+If N=1
+  Goto MK
+If N=2
+  Goto MD
+Goto MF
+
+# Randomized Prim. Each frontier entry stores a room and its wall.
+Lbl MP
+0->T
+S->I
+0->@PBG(I)
+Lbl PA
+For(J,1,4)
+  0->E
+  If J=1 and I>65
+    I-64->E
+  If J=2 and I<545
+    I+64->E
+  If J=3 and remainder(I-1,32)>1
+    I-2->E
+  If J=4 and remainder(I-1,32)<29
+    I+2->E
+  If E
+  Then
+    If @PBG(E)=1
+    Then
+      T+1->T
+      E->@PBH(T)
+      (I+E)/2->@PBV(T)
+    End
+  End
+End
+Lbl PP
+If T=0
+  Goto MF
+remainder(25173R+13849,65536)->R
+1+int(R*T/65536)->P
+@PBH(P)->I
+@PBV(P)->L
+@PBH(T)->@PBH(P)
+@PBV(T)->@PBV(P)
+T-1->T
+If @PBG(I)=0
+  Goto PP
+0->@PBG(I)
+0->@PBG(L)
+Goto PA
+
+# Kruskal. Draw edges without replacement and union their room roots.
+Lbl MK
+seq(I,I,1,640)->@PBP
+0->T
+For(Y,1,17,2)
+  For(X,1,29,2)
+    1+X+32Y->I
+    0->@PBG(I)
+    If X<29
+    Then
+      T+1->T
+      I+1->@PBH(T)
+    End
+    If Y<17
+    Then
+      T+1->T
+      I+32->@PBH(T)
+    End
+  End
+End
+0->H
+While H<134
+  remainder(25173R+13849,65536)->R
+  1+int(R*T/65536)->P
+  @PBH(P)->I
+  @PBH(T)->@PBH(P)
+  T-1->T
+  1+31remainder(I-1,2)->J
+  I-J->U
+  I+J->V
+  While U!=@PBP(U)
+    @PBP(@PBP(U))->@PBP(U)
+    @PBP(U)->U
+  End
+  While V!=@PBP(V)
+    @PBP(@PBP(V))->@PBP(V)
+    @PBP(V)->V
+  End
+  If U!=V
+  Then
+    U->@PBP(V)
+    0->@PBG(I)
+    H+1->H
+  End
+End
+Goto MF
+
+# Recursive division with a bounded stack of room rectangles.
+Lbl MD
+1->T
+1->@PBH(T)
+1->@PBV(T)
+29->@PBP(T)
+17->@PBJ(T)
+While T
+  @PBH(T)->U
+  @PBV(T)->V
+  @PBP(T)->X
+  @PBJ(T)->Y
+  T-1->T
+  If X-U>=2 and Y-V>=2
+  Then
+    remainder(25173R+13849,65536)->R
+    If X-U>Y-V or (X-U=Y-V and R<32768)
+    Then
+      U+1+2int(R*(X-U)/131072)->P
+      remainder(25173R+13849,65536)->R
+      V+2int(R*(Y-V+2)/131072)->Q
+      For(I,V,Y)
+        If I!=Q
+          1->@PBG(1+P+32I)
+      End
+      T+1->T
+      P+1->@PBH(T)
+      V->@PBV(T)
+      X->@PBP(T)
+      Y->@PBJ(T)
+      P-1->X
+    Else
+      V+1+2int(R*(Y-V)/131072)->P
+      remainder(25173R+13849,65536)->R
+      U+2int(R*(X-U+2)/131072)->Q
+      For(I,U,X)
+        If I!=Q
+          1->@PBG(1+I+32P)
+      End
+      T+1->T
+      U->@PBH(T)
+      P+1->@PBV(T)
+      X->@PBP(T)
+      Y->@PBJ(T)
+      P-1->Y
+    End
+    T+1->T
+    U->@PBH(T)
+    V->@PBV(T)
+    X->@PBP(T)
+    Y->@PBJ(T)
+  End
+End
+Lbl MF
+remainder(N+1,4)->N
+Goto FR
+
+Lbl EX
+ClrDraw
+DelVar @PBG
+DelVar @PBC
+DelVar @PBP
+DelVar @PBH
+DelVar @PBV
+DelVar @PBJ
+DelVar @PBD
+DelVar @PBT
+DelVar @PBL
+ClrHome

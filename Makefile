@@ -1,31 +1,42 @@
-# ----------------------------
-# Makefile Options for TI-84 Plus CE (CE C Toolchain)
-# ----------------------------
+.DEFAULT_GOAL := install-files
 
-NAME = PATHFIND
-DESCRIPTION = "Pathfinding & Maze Sandbox"
-COMPRESSED = YES
-ARCHIVED = NO
+.PHONY: all ce install-files build target debug gfx version test sim basic test-basic test-ce help clean clean-install
 
-CFLAGS = -Wall -Wextra -Oz -D__TARGET_84PCE__ -Isrc/core -Isrc/ce
-CXXFLAGS = -Wall -Wextra -Oz -D__TARGET_84PCE__ -Isrc/core -Isrc/ce
+all ce: install-files
+target: build
 
-SOURCES = src/ce/main.c src/ce/gfx_ce.c src/ce/input_ce.c \
-          src/core/grid.c src/core/minheap.c src/core/pathfind.c src/core/maze.c
+install-files: build
+	$(MAKE) -f Makefile.ce stage-install-files
 
-# ----------------------------
+build debug gfx version:
+	$(MAKE) -f Makefile.ce $@
 
-CEDEV_MAKEFILE := $(shell cedev-config --makefile 2>/dev/null)
+test sim:
+	$(MAKE) -f Makefile.host $@
 
-ifneq ($(CEDEV_MAKEFILE),)
-include $(CEDEV_MAKEFILE)
-else
-all:
-	@echo "CE C Toolchain (cedev-config) not found on PATH."
-	@echo "To build PATHFIND.8xp for your TI-84 Plus CE, install CEdev and add it to your PATH."
-	@echo "To build and run tests natively on macOS, run: make -f Makefile.host test"
-	@echo "To run the interactive desktop simulator, run: make -f Makefile.host sim"
+basic:
+	python3 scripts/build_basic.py
 
-clean:
-	@echo "CEdev clean: nothing to clean without toolchain."
-endif
+test-basic:
+	python3 scripts/test_basic.py
+
+test-ce: build
+	python3 scripts/cemu.py test scripts/pathfind-ce.json
+
+help:
+	@printf '%s\n' \
+	    'make, make ce, make install-files  Build and package the calculator program' \
+	    'make build                         Build bin/PATHFIND.8xp' \
+	    'make test                          Run native C tests' \
+	    'make test-ce                       Run the standalone C program in CEmu' \
+	    'make sim                           Launch the terminal simulator' \
+	    'make basic                         Package the standalone TI-BASIC program' \
+	    'make test-basic                    Run TI-BASIC fixtures in stock OS CEmu' \
+	    'make clean                         Remove bin/, obj/, and dist/' \
+	    'make help                          List common commands'
+
+clean: clean-install
+	rm -rf bin obj
+
+clean-install:
+	rm -rf dist

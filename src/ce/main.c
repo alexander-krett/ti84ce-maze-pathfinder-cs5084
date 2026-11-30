@@ -24,7 +24,8 @@ int main(void)
     bool search_active = false;
     uint8_t marker_mode = 0; /* 0: normal, 1: moving start, 2: moving goal */
 
-    pathfind_context_t ctx;
+    /* The search arrays exceed the calculator stack. */
+    static pathfind_context_t ctx;
     ctx.status = SEARCH_IDLE;
     ctx.stats.nodes_expanded = 0;
     ctx.stats.peak_open_set = 0;
@@ -38,9 +39,7 @@ int main(void)
     input_events_t events;
 
     while (true) {
-        input_ce_scan(&events);
-
-        if (events.exit_app) {
+        if (!input_ce_scan(&events) || events.exit_app) {
             break;
         }
 
@@ -96,7 +95,7 @@ int main(void)
         }
 
         if (events.run_search) {
-            if (ctx.status == SEARCH_FOUND || ctx.status == SEARCH_EXHAUSTED) {
+            if (ctx.status != SEARCH_IDLE) {
                 grid_clear_search(&grid);
                 ctx.status = SEARCH_IDLE;
                 search_active = false;
@@ -131,9 +130,13 @@ int main(void)
             }
         }
 
-        gfx_ce_render(&grid, cursor, &ctx, current_alg, current_heur, current_maze, animated_mode, marker_mode);
+        if (!gfx_ce_render(&grid, cursor, &ctx, current_alg, current_heur,
+                           current_maze, animated_mode, marker_mode)) {
+            break;
+        }
     }
 
+    input_ce_cleanup();
     gfx_ce_cleanup();
     return 0;
 }
