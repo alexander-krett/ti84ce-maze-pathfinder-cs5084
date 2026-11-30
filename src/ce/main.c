@@ -18,7 +18,7 @@ int main(void)
 
     algorithm_t current_alg = ALG_ASTAR;
     heuristic_t current_heur = HEURISTIC_MANHATTAN;
-    maze_type_t current_maze = MAZE_KRUSKALS;
+    maze_type_t current_maze = MAZE_CLEAR;
 
     bool animated_mode = false;
     bool search_active = false;
@@ -84,8 +84,8 @@ int main(void)
         }
 
         if (events.trigger_maze) {
-            maze_generate(&grid, current_maze);
             current_maze = (maze_type_t)((current_maze + 1) % MAZE_COUNT);
+            maze_generate(&grid, current_maze);
             search_active = false;
             ctx.status = SEARCH_IDLE;
         }
@@ -117,6 +117,7 @@ int main(void)
                 search_active = false;
             } else {
                 grid_clear_walls(&grid);
+                current_maze = MAZE_CLEAR;
             }
         }
 
