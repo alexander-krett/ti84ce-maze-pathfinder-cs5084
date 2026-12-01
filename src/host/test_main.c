@@ -177,6 +177,7 @@ static void test_grid_indexing_and_neighbors(void)
 static void test_maze_boundary_and_connectivity(void)
 {
     grid_t grid;
+    grid_init(&grid);
     pathfind_context_t ctx;
 
     /* Prim's maze test across 50 seeds */
@@ -451,8 +452,8 @@ static void test_wall_trap_unreachable_goal(void)
 
     pathfind_context_t ctx;
 
-    algorithm_t algorithms[4] = {ALG_ASTAR, ALG_DIJKSTRA, ALG_GREEDY_BFS, ALG_BFS};
-    for (int i = 0; i < 4; i++) {
+    algorithm_t algorithms[5] = {ALG_ASTAR, ALG_DIJKSTRA, ALG_GREEDY_BFS, ALG_BFS, ALG_DFS};
+    for (int i = 0; i < 5; i++) {
         pathfind_init(&ctx, &grid, algorithms[i], HEURISTIC_MANHATTAN);
         search_status_t status = pathfind_solve(&ctx, &grid);
 
@@ -569,6 +570,38 @@ static void test_null_safety(void)
     maze_generate_clear(NULL);
 }
 
+static void test_dfs_lifo_and_validity(void)
+{
+    grid_t grid;
+    grid_init(&grid);
+    grid_set_start(&grid, 10, 10);
+    grid_set_goal(&grid, 25, 10);
+
+    pathfind_context_t ctx;
+    pathfind_init(&ctx, &grid, ALG_DFS, HEURISTIC_MANHATTAN);
+
+    search_status_t st = pathfind_step(&ctx, &grid);
+    TEST_ASSERT(st == SEARCH_IN_PROGRESS, "First DFS step must succeed");
+    TEST_ASSERT(heap_size(&ctx.open_set) == 4, "Start should have 4 neighbors");
+
+    uint32_t prev_key = 0;
+    for (int i = 0; i < 4; i++) {
+        uint16_t node;
+        uint32_t key;
+        bool ok = heap_pop_min(&ctx.open_set, &node, &key);
+        TEST_ASSERT(ok, "Pop DFS neighbor");
+        TEST_ASSERT(key > prev_key, "Last-pushed DFS neighbor (smallest key) must pop first");
+        prev_key = key;
+    }
+
+    maze_generate(&grid, MAZE_KRUSKALS);
+    pathfind_init(&ctx, &grid, ALG_DFS, HEURISTIC_MANHATTAN);
+    st = pathfind_solve(&ctx, &grid);
+    TEST_ASSERT(st == SEARCH_FOUND, "DFS must find a path on connected Kruskal maze");
+    TEST_ASSERT(ctx.stats.path_found, "DFS path_found must be true");
+    TEST_ASSERT(ctx.stats.path_length > 0, "DFS path_length must be positive");
+}
+
 int main(void)
 {
     printf("============================================================\n");
@@ -587,6 +620,7 @@ int main(void)
     test_wall_trap_unreachable_goal();
     test_step_by_step_execution();
     test_bfs_fifo_order();
+    test_dfs_lifo_and_validity();
     test_start_equals_goal();
     test_null_safety();
 

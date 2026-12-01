@@ -26,17 +26,29 @@ static void reset_search_state(void)
 WEB_EXPORT void web_init(void)
 {
     grid_init(&g_grid);
+    grid_set_size(&g_grid, 31, 19);
     reset_search_state();
 }
 
 WEB_EXPORT int32_t web_grid_width(void)
 {
-    return GRID_WIDTH;
+    return g_grid.width;
 }
 
 WEB_EXPORT int32_t web_grid_height(void)
 {
-    return GRID_HEIGHT;
+    return g_grid.height;
+}
+
+WEB_EXPORT int32_t web_get_grid_stride(void)
+{
+    return GRID_WIDTH;
+}
+
+WEB_EXPORT void web_set_grid_size(int32_t width, int32_t height)
+{
+    grid_set_size(&g_grid, (int8_t)width, (int8_t)height);
+    reset_search_state();
 }
 
 WEB_EXPORT const uint8_t *web_get_cells_ptr(void)
@@ -66,7 +78,7 @@ WEB_EXPORT int32_t web_get_goal_y(void)
 
 WEB_EXPORT void web_toggle_wall(int32_t x, int32_t y)
 {
-    if (!grid_is_valid((int8_t)x, (int8_t)y)) {
+    if (!grid_in_bounds(&g_grid, (int8_t)x, (int8_t)y)) {
         return;
     }
     if (g_ctx.status != SEARCH_IDLE) {
@@ -78,7 +90,7 @@ WEB_EXPORT void web_toggle_wall(int32_t x, int32_t y)
 
 WEB_EXPORT void web_set_wall(int32_t x, int32_t y, int32_t is_wall)
 {
-    if (!grid_is_valid((int8_t)x, (int8_t)y)) {
+    if (!grid_in_bounds(&g_grid, (int8_t)x, (int8_t)y)) {
         return;
     }
     if (g_ctx.status != SEARCH_IDLE) {
@@ -90,7 +102,7 @@ WEB_EXPORT void web_set_wall(int32_t x, int32_t y, int32_t is_wall)
 
 WEB_EXPORT int32_t web_set_start(int32_t x, int32_t y)
 {
-    if (!grid_is_valid((int8_t)x, (int8_t)y)) {
+    if (!grid_in_bounds(&g_grid, (int8_t)x, (int8_t)y)) {
         return 0;
     }
     if (g_ctx.status != SEARCH_IDLE) {
@@ -102,7 +114,7 @@ WEB_EXPORT int32_t web_set_start(int32_t x, int32_t y)
 
 WEB_EXPORT int32_t web_set_goal(int32_t x, int32_t y)
 {
-    if (!grid_is_valid((int8_t)x, (int8_t)y)) {
+    if (!grid_in_bounds(&g_grid, (int8_t)x, (int8_t)y)) {
         return 0;
     }
     if (g_ctx.status != SEARCH_IDLE) {

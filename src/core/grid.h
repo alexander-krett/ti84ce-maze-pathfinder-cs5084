@@ -5,16 +5,20 @@
 
 typedef struct {
     uint8_t cells[GRID_HEIGHT][GRID_WIDTH];
+    int8_t width;
+    int8_t height;
     point_t start;
     point_t goal;
 } grid_t;
 
 void grid_init(grid_t *grid);
+void grid_set_size(grid_t *grid, int8_t width, int8_t height);
 void grid_clear_all(grid_t *grid);
 void grid_clear_walls(grid_t *grid);
 void grid_clear_search(grid_t *grid);
 
 bool grid_is_valid(int8_t x, int8_t y);
+bool grid_in_bounds(const grid_t *grid, int8_t x, int8_t y);
 bool grid_is_passable(const grid_t *grid, int8_t x, int8_t y);
 
 cell_state_t grid_get_cell(const grid_t *grid, int8_t x, int8_t y);

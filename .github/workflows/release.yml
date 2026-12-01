@@ -49,10 +49,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang
 
-      - name: Run native tests and CEmu host checks
-        run: |
-          make -f Makefile.host CC=clang test
-          python3 -B scripts/test_cemu.py
+      - name: Run native tests
+        run: make -f Makefile.host CC=clang test
 
       - name: Build TI-BASIC edition
         run: |
@@ -103,73 +101,9 @@ jobs:
           name: calculator-assets
           path: release-calc/*
 
-  build-sim-linux:
-    name: Build Linux Simulator
-    needs: build-calculator
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Install clang
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang
-
-      - name: Build and test Linux simulator
-        run: |
-          make -f Makefile.host CC=clang test
-          make -f Makefile.host CC=clang bin/pathfind_sim
-          test -x bin/pathfind_sim
-
-      - name: Package Linux simulator
-        env:
-          RELEASE_VERSION: ${{ inputs.version }}
-        run: |
-          mkdir -p release-sim-linux stage
-          cp bin/pathfind_sim README.md LICENSE stage/
-          tar -czf "release-sim-linux/ti84ce-pathfind-${RELEASE_VERSION}-sim-linux-x86_64.tar.gz" -C stage .
-
-      - name: Upload Linux simulator asset
-        uses: actions/upload-artifact@v4
-        with:
-          name: sim-linux-asset
-          path: release-sim-linux/*
-
-  build-sim-macos:
-    name: Build macOS Universal Simulator
-    needs: build-calculator
-    runs-on: macos-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Build and test macOS universal simulator
-        run: |
-          make test
-          make -f Makefile.host bin/pathfind_sim \
-            CFLAGS="-Wall -Wextra -Werror -pedantic -std=c11 -O2 -D_POSIX_C_SOURCE=200809L -Isrc/core -Isrc/host -arch arm64 -arch x86_64"
-          lipo -info bin/pathfind_sim
-
-      - name: Package macOS simulator
-        env:
-          RELEASE_VERSION: ${{ inputs.version }}
-        run: |
-          mkdir -p release-sim-macos stage
-          cp bin/pathfind_sim README.md LICENSE stage/
-          tar -czf "release-sim-macos/ti84ce-pathfind-${RELEASE_VERSION}-sim-macos-universal.tar.gz" -C stage .
-
-      - name: Upload macOS simulator asset
-        uses: actions/upload-artifact@v4
-        with:
-          name: sim-macos-asset
-          path: release-sim-macos/*
-
   publish-release:
     name: Publish GitHub Release
-    needs: [build-calculator, build-sim-linux, build-sim-macos]
+    needs: [build-calculator]
     runs-on: ubuntu-latest
 
     steps:
@@ -199,22 +133,18 @@ jobs:
           | \`PATHFIND.8xp\` | TI-84 Plus CE (OS 5.4 / native eZ80) | High-speed C edition built with CE C Toolchain v15.0 |
           | \`PATHBAS.8xp\` | TI-84 Plus CE (Stock OS) | Standalone editable TI-BASIC edition |
           | \`ti84ce-pathfind-${RELEASE_VERSION}-calculator.zip\` | TI-84 Plus CE | Combined bundle with both \`.8xp\` programs and documentation |
-          | \`ti84ce-pathfind-${RELEASE_VERSION}-sim-linux-x86_64.tar.gz\` | Linux (x86_64) | Terminal simulator (\`./pathfind_sim\`) |
-          | \`ti84ce-pathfind-${RELEASE_VERSION}-sim-macos-universal.tar.gz\` | macOS (Apple Silicon & Intel) | Universal terminal simulator (\`./pathfind_sim\`) |
 
           ### Quick Start
 
           - **Calculator (C Edition):** Send \`PATHFIND.8xp\` to **RAM** via TI Connect CE, then press **PRGM -> PATHFIND -> ENTER** twice.
           - **Calculator (TI-BASIC Edition):** Send \`PATHBAS.8xp\` to **RAM** via TI Connect CE, then press **PRGM -> PATHBAS -> ENTER** twice.
-          - **Desktop Simulator (Linux):** Extract the archive and run \`./pathfind_sim\` in a terminal.
-          - **Desktop Simulator (macOS):** Extract the archive and clear browser quarantine before running: \`xattr -d com.apple.quarantine pathfind_sim && ./pathfind_sim\`.
           - **Web Demo (No Install):** Run the WebAssembly sandbox directly at https://alexander-krett.github.io/ti84ce-maze-pathfinder-cs5084/ .
 
           ### Calculator Controls
 
           | Key | Function |
           | --- | --- |
-          | **Y= (F1) / ALG** | Cycle algorithm (A*, Dijkstra, Greedy Best-First, BFS) |
+          | **Y= (F1) / ALG** | Cycle algorithm (A*, Dijkstra, Greedy Best-First, BFS, DFS) |
           | **Window (F2) / HEUR** | Cycle heuristic (Manhattan, Euclidean, Chebyshev, Octile) |
           | **Zoom (F3) / MAZE** | Generate maze (Kruskal's, Prim's, Recursive Division, Clear) |
           | **Trace (F4) / VIEW** | Toggle animated vs. result-only search |

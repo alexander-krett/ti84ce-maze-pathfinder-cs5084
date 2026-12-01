@@ -60,7 +60,7 @@ If K=13
 0->E
 C->I
 If K=11
-  remainder(A+1,4)->A
+  remainder(A+1,5)->A
 If K=12
   remainder(B+1,4)->B
 If K=14
@@ -231,7 +231,7 @@ Text(0,0,"                                                                      
 Text(13,0,"                                                                                                                                    ")
 Text(130,0,"                                                                                                                                    ")
 Text(146,214,"                       ")
-Text(0,0,sub("A*      DIJKSTRAGREEDY  BFS     ",8A+1,8))
+Text(0,0,sub("A*      DIJKSTRAGREEDY  BFS     DFS     ",8A+1,8))
 If A=0 or A=2
   Text(0,63,sub("MANHATTAN EUCLIDEAN CHEBYSHEV OCTILE    ",10B+1,10))
 Text(0,150,sub("INST  ANIM  SLOW  ",6M+1,6))
@@ -284,10 +284,16 @@ If K=45 or K=15
 For(Z,1,1+7(M<2))
   If T>=H and F=1
   Then
-    If A=3
+    If A=3 or A=4
     Then
-      @PBH(H)->I
-      H+1->H
+      If A=3
+      Then
+        @PBH(H)->I
+        H+1->H
+      Else
+        @PBH(T)->I
+        T-1->T
+      End
     Else
       @PBH(1)->I
       @PBH(T)->L
@@ -347,14 +353,15 @@ For(Z,1,1+7(M<2))
           I+1->E
         If E
         Then
-          If @PBG(E)!=1 and @PBG(E)!=3 and @PBC(I)+10<@PBC(E)
+          If @PBG(E)!=1 and @PBG(E)!=3 and ((A=4 and @PBJ(E)=0) or (A!=4 and @PBC(I)+10<@PBC(E)))
           Then
             I->@PBP(E)
             @PBC(I)+10->@PBC(E)
-            If A=3
+            If A=3 or A=4
             Then
               T+1->T
               E->@PBH(T)
+              1->@PBJ(E)
               max(@PBT(2),T-H+1)->@PBT(2)
             Else
               0->L

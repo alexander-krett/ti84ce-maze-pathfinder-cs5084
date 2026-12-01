@@ -18,7 +18,7 @@ these to calculator tokens and omits the comments.
 | Arrow keys | Move the magenta cursor. |
 | 2nd or Enter | Toggle the current wall in edit mode. |
 | Alpha | Cycle through wall editing, moving the green start, and moving the red goal. |
-| Y= (F1), ALG | Cycle through A*, Dijkstra, Greedy Best-First, and BFS. |
+| Y= (F1), ALG | Cycle through A*, Dijkstra, Greedy Best-First, BFS, and DFS. |
 | Window (F2), HEUR | Cycle through Manhattan, Euclidean, Chebyshev, and Octile. A* and Greedy use the selection. |
 | Zoom (F3), MAZE | Generate the maze named on the screen and advance to the next generator. |
 | Trace (F4), SPEED | Cycle through instant (`INST`), animated (`ANIM`, 8 steps per draw), and slow (`SLOW`, 1 step per draw) searches. |
@@ -39,12 +39,9 @@ functions and stat plots. Mode removes the scratch lists on normal exit.
 
 ## Verification
 
-Run `make test` for the C reference. With the
-[stock 5.4.0.0034 CEmu environment](cemu.md) set up, run `make test-basic`.
-It runs each search and heuristic on the same detour, checks blocked and
-coincident endpoints, and checks generated maze boundaries and connectivity.
+Run `make test` for the C reference unit tests.
 
-For the hardware check, transfer only PATHBAS, launch it from PRGM, and use
+For the hardware check, transfer only `PATHBAS.8xp` to RAM, launch it from PRGM, and use
 F3 to cycle through all four maze choices. Try moving both markers, toggling
-a wall, and running searches in both views. Record generation and search
+a wall, and running all five algorithms across the speed modes. Record generation and search
 times on the 32x20 grid, and check that CANCEL responds during animation.

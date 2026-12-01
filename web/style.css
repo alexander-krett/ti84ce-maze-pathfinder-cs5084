@@ -97,8 +97,8 @@ body {
 
 .toolbar {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(150px, 1.4fr);
-  gap: 10px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 10px;

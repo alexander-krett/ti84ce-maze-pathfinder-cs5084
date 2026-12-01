@@ -1,9 +1,31 @@
 #include "maze.h"
 #include <string.h>
 
-#define ROOM_COLS 15
-#define ROOM_ROWS 9
-#define TOTAL_ROOMS (ROOM_COLS * ROOM_ROWS)
+#define MAX_ROOM_COLS ((GRID_WIDTH - 1) / 2)
+#define MAX_ROOM_ROWS ((GRID_HEIGHT - 1) / 2)
+#define MAX_TOTAL_ROOMS (MAX_ROOM_COLS * MAX_ROOM_ROWS)
+
+static void ensure_grid_dimensions(grid_t *grid)
+{
+    if (grid->width <= 0 || grid->width > GRID_WIDTH) {
+        grid->width = GRID_DEFAULT_WIDTH;
+    }
+    if (grid->height <= 0 || grid->height > GRID_HEIGHT) {
+        grid->height = GRID_DEFAULT_HEIGHT;
+    }
+}
+
+static int8_t grid_room_cols(const grid_t *grid)
+{
+    int8_t cols = (int8_t)((grid->width - 1) / 2);
+    return (cols > MAX_ROOM_COLS) ? MAX_ROOM_COLS : cols;
+}
+
+static int8_t grid_room_rows(const grid_t *grid)
+{
+    int8_t rows = (int8_t)((grid->height - 1) / 2);
+    return (rows > MAX_ROOM_ROWS) ? MAX_ROOM_ROWS : rows;
+}
 
 static uint32_t rng_state = 0x12345678;
 
@@ -40,8 +62,8 @@ const char *maze_type_name(maze_type_t type)
 
 static void fill_grid_walls(grid_t *grid)
 {
-    for (int8_t y = 0; y < GRID_HEIGHT; y++) {
-        for (int8_t x = 0; x < GRID_WIDTH; x++) {
+    for (int8_t y = 0; y < grid->height; y++) {
+        for (int8_t x = 0; x < grid->width; x++) {
             grid->cells[y][x] = CELL_WALL;
         }
     }
@@ -49,13 +71,13 @@ static void fill_grid_walls(grid_t *grid)
 
 static void enclose_borders(grid_t *grid)
 {
-    for (int8_t x = 0; x < GRID_WIDTH; x++) {
+    for (int8_t x = 0; x < grid->width; x++) {
         grid->cells[0][x] = CELL_WALL;
-        grid->cells[GRID_HEIGHT - 1][x] = CELL_WALL;
+        grid->cells[grid->height - 1][x] = CELL_WALL;
     }
-    for (int8_t y = 0; y < GRID_HEIGHT; y++) {
+    for (int8_t y = 0; y < grid->height; y++) {
         grid->cells[y][0] = CELL_WALL;
-        grid->cells[y][GRID_WIDTH - 1] = CELL_WALL;
+        grid->cells[y][grid->width - 1] = CELL_WALL;
     }
 }
 
@@ -71,12 +93,15 @@ void maze_generate_prims(grid_t *grid)
     if (grid == NULL) {
         return;
     }
+    ensure_grid_dimensions(grid);
+    int8_t room_cols = grid_room_cols(grid);
+    int8_t room_rows = grid_room_rows(grid);
     fill_grid_walls(grid);
 
-    bool visited[ROOM_ROWS][ROOM_COLS];
+    bool visited[MAX_ROOM_ROWS][MAX_ROOM_COLS];
     memset(visited, 0, sizeof(visited));
 
-    static prim_wall_t frontier[TOTAL_ROOMS * 4];
+    static prim_wall_t frontier[MAX_TOTAL_ROOMS * 4];
     uint16_t frontier_count = 0;
 
     visited[0][0] = true;
@@ -88,7 +113,7 @@ void maze_generate_prims(grid_t *grid)
     for (int i = 0; i < 4; i++) {
         int8_t n_col = d_col[i];
         int8_t n_row = d_row[i];
-        if (n_col >= 0 && n_col < ROOM_COLS && n_row >= 0 && n_row < ROOM_ROWS) {
+        if (n_col >= 0 && n_col < room_cols && n_row >= 0 && n_row < room_rows) {
             frontier[frontier_count].wall_x = (int8_t)(1 + n_col);
             frontier[frontier_count].wall_y = (int8_t)(1 + n_row);
             frontier[frontier_count].room_x = (int8_t)(1 + 2 * n_col);
@@ -116,8 +141,8 @@ void maze_generate_prims(grid_t *grid)
                 int8_t adj_col = (int8_t)(r_col + d_col[i]);
                 int8_t adj_row = (int8_t)(r_row + d_row[i]);
 
-                if (adj_col >= 0 && adj_col < ROOM_COLS && adj_row >= 0 && adj_row < ROOM_ROWS) {
-                    if (!visited[adj_row][adj_col] && frontier_count < (TOTAL_ROOMS * 4)) {
+                if (adj_col >= 0 && adj_col < room_cols && adj_row >= 0 && adj_row < room_rows) {
+                    if (!visited[adj_row][adj_col] && frontier_count < (MAX_TOTAL_ROOMS * 4)) {
                         frontier[frontier_count].wall_x = (int8_t)(1 + 2 * r_col + d_col[i]);
                         frontier[frontier_count].wall_y = (int8_t)(1 + 2 * r_row + d_row[i]);
                         frontier[frontier_count].room_x = (int8_t)(1 + 2 * adj_col);
@@ -130,18 +155,18 @@ void maze_generate_prims(grid_t *grid)
     }
 
     grid_set_start(grid, 1, 1);
-    grid_set_goal(grid, (int8_t)(1 + 2 * (ROOM_COLS - 1)), (int8_t)(1 + 2 * (ROOM_ROWS - 1)));
+    grid_set_goal(grid, (int8_t)(1 + 2 * (room_cols - 1)), (int8_t)(1 + 2 * (room_rows - 1)));
     enclose_borders(grid);
 }
 
 typedef struct {
     int8_t wall_x;
     int8_t wall_y;
-    uint8_t room1;
-    uint8_t room2;
+    uint16_t room1;
+    uint16_t room2;
 } kruskal_edge_t;
 
-static uint8_t dsu_find(uint8_t parent[], uint8_t i)
+static uint16_t dsu_find(uint16_t parent[], uint16_t i)
 {
     while (i != parent[i]) {
         parent[i] = parent[parent[i]];
@@ -150,7 +175,7 @@ static uint8_t dsu_find(uint8_t parent[], uint8_t i)
     return i;
 }
 
-static void dsu_union(uint8_t parent[], uint8_t rank[], uint8_t root1, uint8_t root2)
+static void dsu_union(uint16_t parent[], uint8_t rank[], uint16_t root1, uint16_t root2)
 {
     if (rank[root1] < rank[root2]) {
         parent[root1] = root2;
@@ -167,40 +192,44 @@ void maze_generate_kruskals(grid_t *grid)
     if (grid == NULL) {
         return;
     }
+    ensure_grid_dimensions(grid);
+    int8_t room_cols = grid_room_cols(grid);
+    int8_t room_rows = grid_room_rows(grid);
+    uint16_t total_rooms = (uint16_t)(room_cols * room_rows);
     fill_grid_walls(grid);
 
-    for (int8_t r = 0; r < ROOM_ROWS; r++) {
-        for (int8_t c = 0; c < ROOM_COLS; c++) {
+    for (int8_t r = 0; r < room_rows; r++) {
+        for (int8_t c = 0; c < room_cols; c++) {
             grid->cells[1 + 2 * r][1 + 2 * c] = CELL_EMPTY;
         }
     }
 
-    uint8_t parent[TOTAL_ROOMS];
-    uint8_t rank[TOTAL_ROOMS];
-    for (uint8_t i = 0; i < TOTAL_ROOMS; i++) {
+    uint16_t parent[MAX_TOTAL_ROOMS];
+    uint8_t rank[MAX_TOTAL_ROOMS];
+    for (uint16_t i = 0; i < total_rooms; i++) {
         parent[i] = i;
         rank[i] = 0;
     }
 
-    static kruskal_edge_t edges[(ROOM_COLS - 1) * ROOM_ROWS + ROOM_COLS * (ROOM_ROWS - 1)];
+    static kruskal_edge_t edges[(MAX_ROOM_COLS - 1) * MAX_ROOM_ROWS + MAX_ROOM_COLS * (MAX_ROOM_ROWS - 1)];
     uint16_t num_edges = 0;
 
-    for (int8_t r = 0; r < ROOM_ROWS; r++) {
-        for (int8_t c = 0; c < ROOM_COLS - 1; c++) {
+    for (int8_t r = 0; r < room_rows; r++) {
+        for (int8_t c = 0; c < room_cols - 1; c++) {
             edges[num_edges].wall_x = (int8_t)(2 + 2 * c);
             edges[num_edges].wall_y = (int8_t)(1 + 2 * r);
-            edges[num_edges].room1 = (uint8_t)(r * ROOM_COLS + c);
-            edges[num_edges].room2 = (uint8_t)(r * ROOM_COLS + (c + 1));
+            edges[num_edges].room1 = (uint16_t)(r * room_cols + c);
+            edges[num_edges].room2 = (uint16_t)(r * room_cols + (c + 1));
             num_edges++;
         }
     }
 
-    for (int8_t r = 0; r < ROOM_ROWS - 1; r++) {
-        for (int8_t c = 0; c < ROOM_COLS; c++) {
+    for (int8_t r = 0; r < room_rows - 1; r++) {
+        for (int8_t c = 0; c < room_cols; c++) {
             edges[num_edges].wall_x = (int8_t)(1 + 2 * c);
             edges[num_edges].wall_y = (int8_t)(2 + 2 * r);
-            edges[num_edges].room1 = (uint8_t)(r * ROOM_COLS + c);
-            edges[num_edges].room2 = (uint8_t)((r + 1) * ROOM_COLS + c);
+            edges[num_edges].room1 = (uint16_t)(r * room_cols + c);
+            edges[num_edges].room2 = (uint16_t)((r + 1) * room_cols + c);
             num_edges++;
         }
     }
@@ -213,8 +242,8 @@ void maze_generate_kruskals(grid_t *grid)
     }
 
     for (uint16_t i = 0; i < num_edges; i++) {
-        uint8_t root1 = dsu_find(parent, edges[i].room1);
-        uint8_t root2 = dsu_find(parent, edges[i].room2);
+        uint16_t root1 = dsu_find(parent, edges[i].room1);
+        uint16_t root2 = dsu_find(parent, edges[i].room2);
 
         if (root1 != root2) {
             dsu_union(parent, rank, root1, root2);
@@ -223,7 +252,7 @@ void maze_generate_kruskals(grid_t *grid)
     }
 
     grid_set_start(grid, 1, 1);
-    grid_set_goal(grid, (int8_t)(1 + 2 * (ROOM_COLS - 1)), (int8_t)(1 + 2 * (ROOM_ROWS - 1)));
+    grid_set_goal(grid, (int8_t)(1 + 2 * (room_cols - 1)), (int8_t)(1 + 2 * (room_rows - 1)));
     enclose_borders(grid);
 }
 
@@ -278,20 +307,25 @@ void maze_generate_recursive_division(grid_t *grid)
     if (grid == NULL) {
         return;
     }
+    ensure_grid_dimensions(grid);
+    int8_t room_cols = grid_room_cols(grid);
+    int8_t room_rows = grid_room_rows(grid);
     grid_clear_all(grid);
     enclose_borders(grid);
 
-    for (int8_t y = 0; y < GRID_HEIGHT; y++) {
-        grid->cells[y][30] = CELL_WALL;
+    int8_t right_wall = (int8_t)(2 * room_cols);
+    int8_t bottom_wall = (int8_t)(2 * room_rows);
+    for (int8_t y = 0; y < grid->height; y++) {
+        grid->cells[y][right_wall] = CELL_WALL;
     }
-    for (int8_t x = 0; x < GRID_WIDTH; x++) {
-        grid->cells[18][x] = CELL_WALL;
+    for (int8_t x = 0; x < grid->width; x++) {
+        grid->cells[bottom_wall][x] = CELL_WALL;
     }
 
-    divide_recursive(grid, 1, 1, (int8_t)(1 + 2 * (ROOM_COLS - 1)), (int8_t)(1 + 2 * (ROOM_ROWS - 1)));
+    divide_recursive(grid, 1, 1, (int8_t)(1 + 2 * (room_cols - 1)), (int8_t)(1 + 2 * (room_rows - 1)));
 
     grid_set_start(grid, 1, 1);
-    grid_set_goal(grid, (int8_t)(1 + 2 * (ROOM_COLS - 1)), (int8_t)(1 + 2 * (ROOM_ROWS - 1)));
+    grid_set_goal(grid, (int8_t)(1 + 2 * (room_cols - 1)), (int8_t)(1 + 2 * (room_rows - 1)));
     enclose_borders(grid);
 }
 
@@ -300,6 +334,7 @@ void maze_generate_clear(grid_t *grid)
     if (grid == NULL) {
         return;
     }
+    ensure_grid_dimensions(grid);
     grid_clear_walls(grid);
 }
 

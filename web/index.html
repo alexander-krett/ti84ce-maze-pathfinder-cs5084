@@ -29,6 +29,7 @@
           <option value="1">Dijkstra</option>
           <option value="2">Greedy BFS</option>
           <option value="3">BFS</option>
+          <option value="4">DFS</option>
         </select>
       </label>
 
@@ -53,11 +54,20 @@
       </label>
 
       <label class="control">
-        <span>Brush (Alpha)</span>
+        <span>Size</span>
+        <select id="size-select">
+          <option value="31x19" selected>31x19 (Small)</option>
+          <option value="47x29">47x29 (Med)</option>
+          <option value="63x39">63x39 (Large)</option>
+        </select>
+      </label>
+
+      <label class="control">
+        <span>Brush</span>
         <select id="brush-select">
-          <option value="0">Toggle Wall</option>
-          <option value="1">Move Start</option>
-          <option value="2">Move Goal</option>
+          <option value="0">Wall</option>
+          <option value="1">Start</option>
+          <option value="2">Goal</option>
         </select>
       </label>
 
@@ -65,30 +75,20 @@
         <span>Speed</span>
         <select id="speed-select">
           <option value="0">Instant</option>
-          <option value="1">Normal</option>
-          <option value="2" selected>Slow</option>
-          <option value="3">Crawl</option>
+          <option value="1" selected>Fast</option>
+          <option value="2">Normal</option>
+          <option value="3">Slow</option>
+          <option value="4">Crawl</option>
         </select>
       </label>
 
       <label class="control">
-        <span>Cell Style</span>
+        <span>Style</span>
         <select id="style-select">
-          <option value="0">Color Only</option>
-          <option value="1" selected>Color + Symbols</option>
+          <option value="0">Color</option>
+          <option value="1" selected>Symbols</option>
         </select>
       </label>
-    </section>
-
-    <section class="info-panel" aria-label="Algorithm and Maze Explanation">
-      <div class="info-row">
-        <span class="info-label">Search</span>
-        <span id="info-alg-text" class="info-text"></span>
-      </div>
-      <div class="info-row">
-        <span class="info-label">Maze</span>
-        <span id="info-maze-text" class="info-text"></span>
-      </div>
     </section>
 
     <section class="calculator-bezel" aria-label="Calculator Display">
@@ -134,6 +134,17 @@
         <button id="btn-gen-maze" type="button" class="secondary-btn">Generate Maze</button>
         <button id="btn-clear-search" type="button" class="secondary-btn">Clear Search</button>
         <button id="btn-clear-walls" type="button" class="secondary-btn">Clear Walls</button>
+      </div>
+    </section>
+
+    <section class="info-panel" aria-label="Algorithm and Maze Explanation">
+      <div class="info-row">
+        <span class="info-label">Search</span>
+        <span id="info-alg-text" class="info-text"></span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Maze</span>
+        <span id="info-maze-text" class="info-text"></span>
       </div>
     </section>
 

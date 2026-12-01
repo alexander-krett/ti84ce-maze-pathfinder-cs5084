@@ -64,6 +64,8 @@ const char *pathfind_algorithm_name(algorithm_t alg)
         return "Greedy BFS";
     case ALG_BFS:
         return "BFS";
+    case ALG_DFS:
+        return "DFS";
     default:
         return "Unknown";
     }
@@ -215,6 +217,9 @@ search_status_t pathfind_step(pathfind_context_t *ctx, grid_t *grid)
                 break;
             case ALG_BFS:
                 f = ++ctx->bfs_seq;
+                break;
+            case ALG_DFS:
+                f = UINT32_MAX - (++ctx->bfs_seq);
                 break;
             case ALG_DIJKSTRA:
             default:

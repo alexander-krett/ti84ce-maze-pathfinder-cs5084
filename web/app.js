@@ -17,18 +17,20 @@
   const ALG_ASTAR = 0;
   const ALG_GREEDY_BFS = 2;
 
-  const ALG_NAMES = ["A*", "Dijkstra", "Greedy BFS", "BFS"];
+  const ALG_NAMES = ["A*", "Dijkstra", "Greedy BFS", "BFS", "DFS"];
   const HEUR_NAMES = ["Manhattan", "Euclidean", "Chebyshev", "Octile"];
   const MAZE_NAMES = ["Prim's", "Kruskal's", "Rec Division", "Open Grid"];
-  const SPEED_NAMES = ["Instant", "Normal", "Slow", "Crawl"];
-  const SPEED_DELAY_MS = [0, 35, 90, 220];
+  const SPEED_NAMES = ["Instant", "Fast", "Normal", "Slow", "Crawl"];
+  const SPEED_DELAY_MS = [0, 0, 25, 75, 180];
+  const SPEED_STEPS_PER_TICK = [0, 4, 1, 1, 1];
   const SPEED_INSTANT = 0;
 
   const ALG_INFO = [
     "A* Search balances path cost g(n) and heuristic estimate h(n). With an admissible heuristic on a uniform grid, it guarantees a shortest path while expanding fewer cells than Dijkstra.",
     "Dijkstra's Algorithm expands the lowest-cost frontier cell using g(n) alone. It guarantees a shortest path on weighted or uniform grids without needing a heuristic.",
     "Greedy Best-First Search expands the cell that looks closest to the goal using h(n) only. It is fast in open spaces but can take detours and is not guaranteed optimal.",
-    "Breadth-First Search explores neighbors layer by layer in a FIFO queue. On an unweighted 4-neighbor grid, it guarantees a shortest path by step count."
+    "Breadth-First Search explores neighbors layer by layer in a FIFO queue. On an unweighted 4-neighbor grid, it guarantees a shortest path by step count.",
+    "Depth-First Search explores each branch as far as possible using LIFO order before backtracking. It does not guarantee a shortest path."
   ];
 
   const HEUR_INFO = [
@@ -80,6 +82,7 @@
   const algSelect = document.getElementById("alg-select");
   const heurSelect = document.getElementById("heur-select");
   const mazeSelect = document.getElementById("maze-select");
+  const sizeSelect = document.getElementById("size-select");
   const brushSelect = document.getElementById("brush-select");
   const speedSelect = document.getElementById("speed-select");
   const styleSelect = document.getElementById("style-select");
@@ -106,12 +109,13 @@
   let wasm = null;
   let gridW = 32;
   let gridH = 19;
+  let gridStride = 32;
   let cellPx = 20;
 
   let currentAlg = 0;
   let currentHeur = 0;
   let currentMaze = 1;
-  let currentSpeed = 2;
+  let currentSpeed = 1;
   let cellSymbols = true;
   let brushMode = 0;
   let cursor = { x: 16, y: 9 };
@@ -206,7 +210,7 @@
     }
 
     const cellsPtr = wasm._web_get_cells_ptr();
-    const cells = wasm.HEAPU8.subarray(cellsPtr, cellsPtr + gridW * gridH);
+    const cells = wasm.HEAPU8.subarray(cellsPtr, cellsPtr + gridStride * gridH);
     const sx = wasm._web_get_start_x();
     const sy = wasm._web_get_start_y();
     const gx = wasm._web_get_goal_x();
@@ -217,7 +221,7 @@
 
     for (let y = 0; y < gridH; y++) {
       for (let x = 0; x < gridW; x++) {
-        let state = cells[y * gridW + x];
+        let state = cells[y * gridStride + x];
         if (x === sx && y === sy) {
           state = CELL_START;
         } else if (x === gx && y === gy) {
@@ -301,9 +305,13 @@
     }
 
     const delay = SPEED_DELAY_MS[currentSpeed];
+    const stepsPerTick = SPEED_STEPS_PER_TICK[currentSpeed] || 1;
     if (lastStepTime === 0 || timestamp - lastStepTime >= delay) {
       lastStepTime = timestamp;
-      const st = wasm._web_search_step();
+      let st = SEARCH_IN_PROGRESS;
+      for (let i = 0; i < stepsPerTick && st === SEARCH_IN_PROGRESS; i++) {
+        st = wasm._web_search_step();
+      }
       render();
       if (st !== SEARCH_IN_PROGRESS) {
         animFrameId = null;
@@ -398,7 +406,7 @@
       pointerMode = "goal";
     } else {
       const cellsPtr = wasm._web_get_cells_ptr();
-      const currentCell = wasm.HEAPU8[cellsPtr + y * gridW + x];
+      const currentCell = wasm.HEAPU8[cellsPtr + y * gridStride + x];
       pointerMode = currentCell === CELL_WALL ? "erase" : "draw";
     }
     applyPointerCell(x, y);
@@ -433,11 +441,37 @@
     render();
   });
 
+  function applyCanvasDimensions() {
+    gridW = wasm._web_grid_width();
+    gridH = wasm._web_grid_height();
+    gridStride = wasm._web_get_grid_stride();
+    cellPx = Math.max(8, Math.floor(640 / gridW));
+    canvas.width = gridW * cellPx;
+    canvas.height = gridH * cellPx;
+    cursor.x = Math.min(cursor.x, gridW - 1);
+    cursor.y = Math.min(cursor.y, gridH - 1);
+  }
+
   mazeSelect.addEventListener("change", () => {
     currentMaze = Number(mazeSelect.value);
     mazeSelect.blur();
     generateCurrentMaze();
   });
+
+  if (sizeSelect) {
+    sizeSelect.addEventListener("change", () => {
+      if (!wasm) {
+        return;
+      }
+      stopAnimation();
+      const [wStr, hStr] = sizeSelect.value.split("x");
+      wasm._web_set_grid_size(Number(wStr), Number(hStr));
+      applyCanvasDimensions();
+      wasm._web_generate_maze(currentMaze);
+      sizeSelect.blur();
+      render();
+    });
+  }
 
   brushSelect.addEventListener("change", () => {
     brushMode = Number(brushSelect.value);
@@ -584,10 +618,7 @@
     createPathfindModule().then((mod) => {
       wasm = mod;
       wasm._web_init();
-      gridW = wasm._web_grid_width();
-      gridH = wasm._web_grid_height();
-      cellPx = Math.floor(canvas.width / gridW);
-      canvas.height = gridH * cellPx;
+      applyCanvasDimensions();
       wasm._web_generate_maze(currentMaze);
       render();
     }).catch((err) => {

@@ -13,8 +13,16 @@ typedef int32_t  int24_t;
 #define INT24_MIN  INT32_MIN
 #endif
 
-#define GRID_WIDTH  32
-#define GRID_HEIGHT 19
+#define GRID_DEFAULT_WIDTH  32
+#define GRID_DEFAULT_HEIGHT 19
+
+#ifdef __EMSCRIPTEN__
+#define GRID_WIDTH  63
+#define GRID_HEIGHT 39
+#else
+#define GRID_WIDTH  GRID_DEFAULT_WIDTH
+#define GRID_HEIGHT GRID_DEFAULT_HEIGHT
+#endif
 #define GRID_NUM_CELLS (GRID_WIDTH * GRID_HEIGHT)
 
 #define CELL_SIZE_PX 10
@@ -41,6 +49,7 @@ typedef enum {
     ALG_DIJKSTRA,
     ALG_GREEDY_BFS,
     ALG_BFS,
+    ALG_DFS,
     ALG_COUNT
 } algorithm_t;
 

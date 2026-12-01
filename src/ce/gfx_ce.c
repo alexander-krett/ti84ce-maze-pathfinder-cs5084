@@ -330,7 +330,8 @@ static void draw_help_overlay(algorithm_t alg,
         { "Balances g(n) + h(n) for shortest path", "with fewer expanded nodes than Dijkstra." },
         { "Expands lowest cost g(n) without a", "heuristic. Optimal on uniform grids." },
         { "Follows heuristic h(n) only. Fast in", "open space, but not guaranteed optimal." },
-        { "Explores layer by layer via FIFO queue.", "Optimal for unweighted 4-way grids." }
+        { "Explores layer by layer via FIFO queue.", "Optimal for unweighted 4-way grids." },
+        { "Explores deepest branch first (LIFO).", "Finds a path quickly; not optimal." }
     };
     static const char *const heur_lines[HEURISTIC_COUNT] = {
         "Manhattan: |dx|+|dy|, exact for 4-way.",
