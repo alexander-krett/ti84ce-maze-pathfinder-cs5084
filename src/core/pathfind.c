@@ -1,5 +1,6 @@
 #include "pathfind.h"
 #include "benchmark.h"
+#include "maze.h"
 #include <stdlib.h>
 
 static uint32_t isqrt(uint32_t n)
@@ -170,6 +171,15 @@ search_status_t pathfind_step(pathfind_context_t *ctx, grid_t *grid)
 
     point_t neighbors[4];
     uint8_t count = grid_get_neighbors(grid, curr_pt.x, curr_pt.y, neighbors);
+
+    if (ctx->algorithm == ALG_DFS && count > 1) {
+        for (uint8_t i = (uint8_t)(count - 1); i > 0; i--) {
+            uint8_t j = (uint8_t)(maze_rand() % (uint32_t)(i + 1));
+            point_t tmp = neighbors[i];
+            neighbors[i] = neighbors[j];
+            neighbors[j] = tmp;
+        }
+    }
 
     for (uint8_t i = 0; i < count; i++) {
         int8_t nx = neighbors[i].x;

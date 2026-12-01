@@ -30,7 +30,7 @@
     "Dijkstra's Algorithm expands the lowest-cost frontier cell using g(n) alone. It guarantees a shortest path on weighted or uniform grids without needing a heuristic.",
     "Greedy Best-First Search expands the cell that looks closest to the goal using h(n) only. It is fast in open spaces but can take detours and is not guaranteed optimal.",
     "Breadth-First Search explores neighbors layer by layer in a FIFO queue. On an unweighted 4-neighbor grid, it guarantees a shortest path by step count.",
-    "Depth-First Search explores each branch as far as possible using LIFO order before backtracking. It does not guarantee a shortest path."
+    "Depth-First Search explores each branch as far as possible using LIFO order, shuffling neighbor order at each step to avoid directional bias. It does not guarantee a shortest path."
   ];
 
   const HEUR_INFO = [
@@ -148,36 +148,42 @@
     const px = x * cellPx + 1;
     const py = y * cellPx + 1;
     const size = cellPx - 2;
-    const cx = px + size / 2;
-    const cy = py + size / 2;
+    const cx = Math.round(px + size / 2);
+    const cy = Math.round(py + size / 2);
+
+    ctx2d.save();
 
     if (state === CELL_START || state === CELL_GOAL) {
       ctx2d.fillStyle = "#ffffff";
-      ctx2d.font = `bold ${Math.max(10, Math.floor(size * 0.65))}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+      ctx2d.font = `bold ${Math.max(9, Math.floor(size * 0.65))}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
       ctx2d.textAlign = "center";
       ctx2d.textBaseline = "middle";
       ctx2d.fillText(state === CELL_START ? "S" : "G", cx, cy + 0.5);
     } else if (state === CELL_WALL) {
-      ctx2d.strokeStyle = "#9aa3b8";
-      ctx2d.lineWidth = 1.4;
       ctx2d.beginPath();
-      ctx2d.moveTo(px + 2, py + size - 2);
-      ctx2d.lineTo(px + size - 2, py + 2);
-      ctx2d.moveTo(px + 2, py + size * 0.45);
-      ctx2d.lineTo(px + size * 0.45, py + 2);
-      ctx2d.moveTo(px + size * 0.55, py + size - 2);
-      ctx2d.lineTo(px + size - 2, py + size * 0.55);
+      ctx2d.rect(px, py, size, size);
+      ctx2d.clip();
+      ctx2d.strokeStyle = "#a6b0c4";
+      ctx2d.lineWidth = Math.max(1.2, size * 0.11);
+      ctx2d.beginPath();
+      ctx2d.moveTo(px + 1, py + size - 1);
+      ctx2d.lineTo(px + size - 1, py + 1);
+      ctx2d.moveTo(px + 1, py + size * 0.42);
+      ctx2d.lineTo(px + size * 0.42, py + 1);
+      ctx2d.moveTo(px + size * 0.58, py + size - 1);
+      ctx2d.lineTo(px + size - 1, py + size * 0.58);
       ctx2d.stroke();
     } else if (state === CELL_OPEN) {
       ctx2d.strokeStyle = "#0b0d12";
-      ctx2d.lineWidth = 2;
+      ctx2d.lineWidth = Math.max(1.4, size * 0.13);
       ctx2d.beginPath();
       ctx2d.arc(cx, cy, size * 0.28, 0, Math.PI * 2);
       ctx2d.stroke();
     } else if (state === CELL_CLOSED) {
-      const r = size * 0.24;
+      const r = size * 0.28;
       ctx2d.strokeStyle = "#0b0d12";
-      ctx2d.lineWidth = 2;
+      ctx2d.lineWidth = Math.max(1.3, size * 0.12);
+      ctx2d.lineCap = "round";
       ctx2d.beginPath();
       ctx2d.moveTo(cx - r, cy - r);
       ctx2d.lineTo(cx + r, cy + r);
@@ -185,7 +191,7 @@
       ctx2d.lineTo(cx - r, cy + r);
       ctx2d.stroke();
     } else if (state === CELL_PATH) {
-      const r = size * 0.32;
+      const r = size * 0.36;
       ctx2d.fillStyle = "#0b0d12";
       ctx2d.beginPath();
       ctx2d.moveTo(cx, cy - r);
@@ -195,6 +201,8 @@
       ctx2d.closePath();
       ctx2d.fill();
     }
+
+    ctx2d.restore();
   }
 
   function render() {
