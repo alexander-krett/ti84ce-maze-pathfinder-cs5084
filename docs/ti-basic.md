@@ -21,7 +21,7 @@ these to calculator tokens and omits the comments.
 | Y= (F1), ALG | Cycle through A*, Dijkstra, Greedy Best-First, and BFS. |
 | Window (F2), HEUR | Cycle through Manhattan, Euclidean, Chebyshev, and Octile. A* and Greedy use the selection. |
 | Zoom (F3), MAZE | Generate the maze named on the screen and advance to the next generator. |
-| Trace (F4), VIEW | Switch between result-only and animated searches. |
+| Trace (F4), SPEED | Cycle through instant (`INST`), animated (`ANIM`, 8 steps per draw), and slow (`SLOW`, 1 step per draw) searches. |
 | Graph (F5), RUN | Start search, cancel in progress, or clear the finished result. |
 | Clear | Clear the search. With no search showing, clear all walls. |
 | Mode | Exit to the home screen. |
@@ -30,8 +30,7 @@ Walls are black and corridors are white. Cyan marks the frontier, orange
 marks expanded cells, and yellow marks the path. The result gives nodes
 expanded, peak frontier size, moves, and elapsed whole seconds. Animated
 timing includes the updates drawn during the search. Result-only timing ends
-before painting the result. Prim's, Kruskal's, and Recursive Division use a
-repeatable seed on launch.
+before painting the result. Prim's, Kruskal's, and Recursive Division use a repeatable seed on launch, and PATHBAS boots with Kruskal's maze loaded.
 
 PATHBAS uses the calculator's letter variables and custom lists `PBG`,
 `PBC`, `PBP`, `PBH`, `PBV`, `PBJ`, `PBD`, `PBT`, and `PBL` for scratch

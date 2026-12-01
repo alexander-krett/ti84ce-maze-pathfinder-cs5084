@@ -5,6 +5,14 @@
 #include "grid.h"
 #include "pathfind.h"
 
+typedef enum {
+    SPEED_INSTANT = 0,
+    SPEED_NORMAL,
+    SPEED_SLOW,
+    SPEED_CRAWL,
+    SPEED_COUNT
+} search_speed_t;
+
 void gfx_ce_init(void);
 void gfx_ce_cleanup(void);
 
@@ -15,7 +23,9 @@ bool gfx_ce_render(const grid_t *grid,
                    algorithm_t alg,
                    heuristic_t heur,
                    maze_type_t maze,
-                   bool animated_mode,
-                   uint8_t marker_mode);
+                   search_speed_t speed,
+                   uint8_t marker_mode,
+                   bool symbols_mode,
+                   bool show_help);
 
 #endif /* PATHFIND_GFX_CE_H */

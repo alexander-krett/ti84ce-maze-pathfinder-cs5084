@@ -15,9 +15,12 @@ typedef struct {
     bool cycle_heur;
     bool trigger_maze;
     bool toggle_mode;
+    bool toggle_style;
+    bool toggle_help;
     bool run_search;
     bool clear_search;
     bool exit_app;
+    bool any_key;
 } input_events_t;
 
 void input_ce_init(void);

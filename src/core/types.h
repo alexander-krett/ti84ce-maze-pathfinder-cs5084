@@ -14,14 +14,14 @@ typedef int32_t  int24_t;
 #endif
 
 #define GRID_WIDTH  32
-#define GRID_HEIGHT 20
+#define GRID_HEIGHT 19
 #define GRID_NUM_CELLS (GRID_WIDTH * GRID_HEIGHT)
 
 #define CELL_SIZE_PX 10
 #define SCREEN_WIDTH  320
 #define SCREEN_HEIGHT 240
 #define HUD_TOP_HEIGHT    18
-#define HUD_BOTTOM_HEIGHT 22
+#define HUD_BOTTOM_HEIGHT 32
 
 #define STEP_COST 10
 #define COST_INFINITY 0x7FFFFFFFUL

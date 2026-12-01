@@ -20,8 +20,32 @@
   const ALG_NAMES = ["A*", "Dijkstra", "Greedy BFS", "BFS"];
   const HEUR_NAMES = ["Manhattan", "Euclidean", "Chebyshev", "Octile"];
   const MAZE_NAMES = ["Prim's", "Kruskal's", "Rec Division", "Open Grid"];
+  const SPEED_NAMES = ["Instant", "Normal", "Slow", "Crawl"];
+  const SPEED_DELAY_MS = [0, 35, 90, 220];
+  const SPEED_INSTANT = 0;
 
-  const PALETTE = {
+  const ALG_INFO = [
+    "A* Search balances path cost g(n) and heuristic estimate h(n). With an admissible heuristic on a uniform grid, it guarantees a shortest path while expanding fewer cells than Dijkstra.",
+    "Dijkstra's Algorithm expands the lowest-cost frontier cell using g(n) alone. It guarantees a shortest path on weighted or uniform grids without needing a heuristic.",
+    "Greedy Best-First Search expands the cell that looks closest to the goal using h(n) only. It is fast in open spaces but can take detours and is not guaranteed optimal.",
+    "Breadth-First Search explores neighbors layer by layer in a FIFO queue. On an unweighted 4-neighbor grid, it guarantees a shortest path by step count."
+  ];
+
+  const HEUR_INFO = [
+    "Manhattan (|dx| + |dy|) is exact for 4-directional movement and admissible.",
+    "Euclidean (sqrt(dx^2 + dy^2)) is the straight-line distance and admissible.",
+    "Chebyshev (max(|dx|, |dy|)) models 8-way king moves; admissible for 4-way grids.",
+    "Octile (max + 0.4*min) estimates 8-way diagonal paths; slightly overestimates 4-way steps."
+  ];
+
+  const MAZE_INFO = [
+    "Randomized Prim's grows a spanning tree outward from a seed cell, creating many short dead ends.",
+    "Randomized Kruskal's merges disjoint sets across shuffled walls, producing balanced branching corridors.",
+    "Recursive Division splits chambers with walls and single-cell passages, creating long straight hallways.",
+    "Open Grid clears all interior walls so you can draw custom obstacles or compare open-space search behavior."
+  ];
+
+  const PALETTE_DEFAULT = {
     [CELL_EMPTY]: "#181c26",
     [CELL_WALL]: "#373c48",
     [CELL_START]: "#28dc5a",
@@ -35,6 +59,21 @@
     cursorGoal: "#eb3737",
   };
 
+  const PALETTE_SYMBOLS = {
+    [CELL_EMPTY]: "#141720",
+    [CELL_WALL]: "#464d5e",
+    [CELL_START]: "#009e73",
+    [CELL_GOAL]: "#d55e00",
+    [CELL_OPEN]: "#56b4e9",
+    [CELL_CLOSED]: "#e69f00",
+    [CELL_PATH]: "#f0e442",
+    gridLine: "#262a36",
+    cursorNormal: "#ffffff",
+    cursorStart: "#009e73",
+    cursorGoal: "#d55e00",
+  };
+
+  const shellEl = document.querySelector(".shell");
   const canvas = document.getElementById("grid-canvas");
   const ctx2d = canvas.getContext("2d");
 
@@ -42,7 +81,10 @@
   const heurSelect = document.getElementById("heur-select");
   const mazeSelect = document.getElementById("maze-select");
   const brushSelect = document.getElementById("brush-select");
-  const modeToggle = document.getElementById("mode-toggle");
+  const speedSelect = document.getElementById("speed-select");
+  const styleSelect = document.getElementById("style-select");
+  const infoAlgText = document.getElementById("info-alg-text");
+  const infoMazeText = document.getElementById("info-maze-text");
 
   const hudTopText = document.getElementById("hud-top-text");
   const hudCursorText = document.getElementById("hud-cursor-text");
@@ -63,17 +105,19 @@
 
   let wasm = null;
   let gridW = 32;
-  let gridH = 20;
+  let gridH = 19;
   let cellPx = 20;
 
   let currentAlg = 0;
   let currentHeur = 0;
   let currentMaze = 1;
-  let animatedMode = true;
+  let currentSpeed = 1;
+  let cellSymbols = true;
   let brushMode = 0;
-  let cursor = { x: 16, y: 10 };
+  let cursor = { x: 16, y: 9 };
 
   let animFrameId = null;
+  let lastStepTime = 0;
   let pointerMode = null;
 
   function stopAnimation() {
@@ -81,6 +125,7 @@
       cancelAnimationFrame(animFrameId);
       animFrameId = null;
     }
+    lastStepTime = 0;
   }
 
   function updateHeurDisabled() {
@@ -88,9 +133,76 @@
     heurSelect.disabled = !usesHeur;
   }
 
+  function updateInfoPanel() {
+    const usesHeur = currentAlg === ALG_ASTAR || currentAlg === ALG_GREEDY_BFS;
+    const heurSuffix = usesHeur
+      ? ` Heuristic (${HEUR_NAMES[currentHeur]}): ${HEUR_INFO[currentHeur]}`
+      : "";
+    infoAlgText.textContent = `${ALG_INFO[currentAlg]}${heurSuffix}`;
+    infoMazeText.textContent = MAZE_INFO[currentMaze];
+  }
+
+  function drawCellSymbol(x, y, state) {
+    const px = x * cellPx + 1;
+    const py = y * cellPx + 1;
+    const size = cellPx - 2;
+    const cx = px + size / 2;
+    const cy = py + size / 2;
+
+    if (state === CELL_START || state === CELL_GOAL) {
+      ctx2d.fillStyle = "#ffffff";
+      ctx2d.font = `bold ${Math.max(10, Math.floor(size * 0.65))}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+      ctx2d.textAlign = "center";
+      ctx2d.textBaseline = "middle";
+      ctx2d.fillText(state === CELL_START ? "S" : "G", cx, cy + 0.5);
+    } else if (state === CELL_WALL) {
+      ctx2d.strokeStyle = "#9aa3b8";
+      ctx2d.lineWidth = 1.4;
+      ctx2d.beginPath();
+      ctx2d.moveTo(px + 2, py + size - 2);
+      ctx2d.lineTo(px + size - 2, py + 2);
+      ctx2d.moveTo(px + 2, py + size * 0.45);
+      ctx2d.lineTo(px + size * 0.45, py + 2);
+      ctx2d.moveTo(px + size * 0.55, py + size - 2);
+      ctx2d.lineTo(px + size - 2, py + size * 0.55);
+      ctx2d.stroke();
+    } else if (state === CELL_OPEN) {
+      ctx2d.strokeStyle = "#0b0d12";
+      ctx2d.lineWidth = 2;
+      ctx2d.beginPath();
+      ctx2d.arc(cx, cy, size * 0.28, 0, Math.PI * 2);
+      ctx2d.stroke();
+    } else if (state === CELL_CLOSED) {
+      const r = size * 0.24;
+      ctx2d.strokeStyle = "#0b0d12";
+      ctx2d.lineWidth = 2;
+      ctx2d.beginPath();
+      ctx2d.moveTo(cx - r, cy - r);
+      ctx2d.lineTo(cx + r, cy + r);
+      ctx2d.moveTo(cx + r, cy - r);
+      ctx2d.lineTo(cx - r, cy + r);
+      ctx2d.stroke();
+    } else if (state === CELL_PATH) {
+      const r = size * 0.32;
+      ctx2d.fillStyle = "#0b0d12";
+      ctx2d.beginPath();
+      ctx2d.moveTo(cx, cy - r);
+      ctx2d.lineTo(cx + r, cy);
+      ctx2d.lineTo(cx, cy + r);
+      ctx2d.lineTo(cx - r, cy);
+      ctx2d.closePath();
+      ctx2d.fill();
+    }
+  }
+
   function render() {
     if (!wasm) {
       return;
+    }
+
+    const palette = cellSymbols ? PALETTE_SYMBOLS : PALETTE_DEFAULT;
+    if (shellEl) {
+      shellEl.classList.toggle("symbols-mode", cellSymbols);
     }
 
     const cellsPtr = wasm._web_get_cells_ptr();
@@ -100,7 +212,7 @@
     const gx = wasm._web_get_goal_x();
     const gy = wasm._web_get_goal_y();
 
-    ctx2d.fillStyle = PALETTE.gridLine;
+    ctx2d.fillStyle = palette.gridLine;
     ctx2d.fillRect(0, 0, canvas.width, canvas.height);
 
     for (let y = 0; y < gridH; y++) {
@@ -111,16 +223,19 @@
         } else if (x === gx && y === gy) {
           state = CELL_GOAL;
         }
-        ctx2d.fillStyle = PALETTE[state] || PALETTE[CELL_EMPTY];
+        ctx2d.fillStyle = palette[state] || palette[CELL_EMPTY];
         ctx2d.fillRect(x * cellPx + 1, y * cellPx + 1, cellPx - 2, cellPx - 2);
+        if (cellSymbols) {
+          drawCellSymbol(x, y, state);
+        }
       }
     }
 
-    let cursorColor = PALETTE.cursorNormal;
+    let cursorColor = palette.cursorNormal;
     if (brushMode === 1) {
-      cursorColor = PALETTE.cursorStart;
+      cursorColor = palette.cursorStart;
     } else if (brushMode === 2) {
-      cursorColor = PALETTE.cursorGoal;
+      cursorColor = palette.cursorGoal;
     }
     ctx2d.strokeStyle = cursorColor;
     ctx2d.lineWidth = 2;
@@ -128,9 +243,9 @@
 
     const usesHeur = currentAlg === ALG_ASTAR || currentAlg === ALG_GREEDY_BFS;
     const heurLabel = usesHeur ? HEUR_NAMES[currentHeur] : "-";
-    const modeLabel = animatedMode ? "Anim" : "Inst";
+    const speedLabel = SPEED_NAMES[currentSpeed];
     hudTopText.textContent =
-      `${ALG_NAMES[currentAlg]} [${heurLabel}] | ${MAZE_NAMES[currentMaze]} | ${modeLabel}`;
+      `${ALG_NAMES[currentAlg]} [${heurLabel}] | ${MAZE_NAMES[currentMaze]} | ${speedLabel}`;
     hudCursorText.textContent = `(${cursor.x}, ${cursor.y})`;
 
     const status = wasm._web_get_status();
@@ -163,27 +278,36 @@
     heurSelect.value = String(currentHeur);
     mazeSelect.value = String(currentMaze);
     brushSelect.value = String(brushMode);
-    modeToggle.textContent = animatedMode ? "Animated" : "Instant";
+    speedSelect.value = String(currentSpeed);
+    styleSelect.value = cellSymbols ? "1" : "0";
     updateHeurDisabled();
+    updateInfoPanel();
   }
 
-  function stepLoop() {
+  function stepLoop(timestamp) {
     if (!wasm) {
       return;
     }
-    let st = SEARCH_IN_PROGRESS;
-    for (let i = 0; i < 2; i++) {
-      st = wasm._web_search_step();
+    if (currentSpeed === SPEED_INSTANT) {
+      wasm._web_search_solve();
+      animFrameId = null;
+      lastStepTime = 0;
+      render();
+      return;
+    }
+
+    const delay = SPEED_DELAY_MS[currentSpeed];
+    if (lastStepTime === 0 || timestamp - lastStepTime >= delay) {
+      lastStepTime = timestamp;
+      const st = wasm._web_search_step();
+      render();
       if (st !== SEARCH_IN_PROGRESS) {
-        break;
+        animFrameId = null;
+        lastStepTime = 0;
+        return;
       }
     }
-    render();
-    if (st === SEARCH_IN_PROGRESS) {
-      animFrameId = requestAnimationFrame(stepLoop);
-    } else {
-      animFrameId = null;
-    }
+    animFrameId = requestAnimationFrame(stepLoop);
   }
 
   function triggerSearchAction() {
@@ -199,24 +323,31 @@
     }
 
     wasm._web_search_init(currentAlg, currentHeur);
-    if (animatedMode) {
-      render();
-      animFrameId = requestAnimationFrame(stepLoop);
-    } else {
+    if (currentSpeed === SPEED_INSTANT) {
       wasm._web_search_solve();
       render();
+    } else {
+      lastStepTime = 0;
+      render();
+      animFrameId = requestAnimationFrame(stepLoop);
     }
   }
 
-  function generateCurrentMaze(advance) {
+  function applySpeedChange(newSpeed) {
+    currentSpeed = newSpeed;
+    if (wasm && wasm._web_get_status() === SEARCH_IN_PROGRESS && currentSpeed === SPEED_INSTANT) {
+      stopAnimation();
+      wasm._web_search_solve();
+    }
+    render();
+  }
+
+  function generateCurrentMaze() {
     if (!wasm) {
       return;
     }
     stopAnimation();
     wasm._web_generate_maze(currentMaze);
-    if (advance) {
-      currentMaze = (currentMaze + 1) % MAZE_NAMES.length;
-    }
     render();
   }
 
@@ -298,7 +429,7 @@
 
   mazeSelect.addEventListener("change", () => {
     currentMaze = Number(mazeSelect.value);
-    generateCurrentMaze(false);
+    generateCurrentMaze();
   });
 
   brushSelect.addEventListener("change", () => {
@@ -306,8 +437,12 @@
     render();
   });
 
-  modeToggle.addEventListener("click", () => {
-    animatedMode = !animatedMode;
+  speedSelect.addEventListener("change", () => {
+    applySpeedChange(Number(speedSelect.value));
+  });
+
+  styleSelect.addEventListener("change", () => {
+    cellSymbols = styleSelect.value === "1";
     render();
   });
 
@@ -322,18 +457,18 @@
   });
 
   btnF3.addEventListener("click", () => {
-    generateCurrentMaze(true);
+    currentMaze = (currentMaze + 1) % MAZE_NAMES.length;
+    generateCurrentMaze();
   });
 
   btnF4.addEventListener("click", () => {
-    animatedMode = !animatedMode;
-    render();
+    applySpeedChange((currentSpeed + 1) % SPEED_NAMES.length);
   });
 
   btnF5.addEventListener("click", triggerSearchAction);
 
   btnGenMaze.addEventListener("click", () => {
-    generateCurrentMaze(false);
+    generateCurrentMaze();
   });
 
   btnClearSearch.addEventListener("click", () => {
@@ -402,11 +537,12 @@
         currentHeur = (currentHeur + 1) % HEUR_NAMES.length;
         break;
       case "3":
-        generateCurrentMaze(true);
+        currentMaze = (currentMaze + 1) % MAZE_NAMES.length;
+        generateCurrentMaze();
         return;
       case "4":
-        animatedMode = !animatedMode;
-        break;
+        applySpeedChange((currentSpeed + 1) % SPEED_NAMES.length);
+        return;
       case "5":
         triggerSearchAction();
         return;
@@ -441,6 +577,8 @@
       gridW = wasm._web_grid_width();
       gridH = wasm._web_grid_height();
       cellPx = Math.floor(canvas.width / gridW);
+      canvas.height = gridH * cellPx;
+      wasm._web_generate_maze(currentMaze);
       render();
     }).catch((err) => {
       hudTopText.textContent = "Failed to load WebAssembly module";

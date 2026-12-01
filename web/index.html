@@ -61,20 +61,44 @@
         </select>
       </label>
 
-      <label class="control control-toggle">
-        <span>View</span>
-        <button id="mode-toggle" type="button" class="toggle-btn">Animated</button>
+      <label class="control">
+        <span>Speed</span>
+        <select id="speed-select">
+          <option value="0">Instant</option>
+          <option value="1" selected>Normal</option>
+          <option value="2">Slow</option>
+          <option value="3">Crawl</option>
+        </select>
       </label>
+
+      <label class="control">
+        <span>Cell Style</span>
+        <select id="style-select">
+          <option value="0">Color Only</option>
+          <option value="1" selected>Color + Symbols</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="info-panel" aria-label="Algorithm and Maze Explanation">
+      <div class="info-row">
+        <span class="info-label">Search</span>
+        <span id="info-alg-text" class="info-text"></span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Maze</span>
+        <span id="info-maze-text" class="info-text"></span>
+      </div>
     </section>
 
     <section class="calculator-bezel" aria-label="Calculator Display">
       <div class="hud-top">
         <span id="hud-top-text">Loading WebAssembly...</span>
-        <span id="hud-cursor-text" class="hud-coords">(16, 10)</span>
+        <span id="hud-cursor-text" class="hud-coords">(16, 9)</span>
       </div>
 
       <div class="canvas-wrap">
-        <canvas id="grid-canvas" width="640" height="400"></canvas>
+        <canvas id="grid-canvas" width="640" height="380"></canvas>
       </div>
 
       <div class="hud-bottom">
@@ -91,19 +115,19 @@
         <button id="btn-f1" type="button" class="f-btn"><span>F1</span>ALG</button>
         <button id="btn-f2" type="button" class="f-btn"><span>F2</span>HEUR</button>
         <button id="btn-f3" type="button" class="f-btn"><span>F3</span>MAZE</button>
-        <button id="btn-f4" type="button" class="f-btn"><span>F4</span>VIEW</button>
+        <button id="btn-f4" type="button" class="f-btn"><span>F4</span>SPEED</button>
         <button id="btn-f5" type="button" class="f-btn f-btn-primary"><span>F5</span>RUN</button>
       </div>
     </section>
 
     <section class="legend-and-actions">
       <div class="legend" aria-label="Legend">
-        <span><i class="swatch swatch-start"></i>Start</span>
-        <span><i class="swatch swatch-goal"></i>Goal</span>
-        <span><i class="swatch swatch-wall"></i>Wall</span>
-        <span><i class="swatch swatch-open"></i>Frontier</span>
-        <span><i class="swatch swatch-closed"></i>Expanded</span>
-        <span><i class="swatch swatch-path"></i>Path</span>
+        <span><i class="swatch swatch-start" aria-hidden="true"><svg viewBox="0 0 14 14"><text x="7" y="10.5" text-anchor="middle">S</text></svg></i>Start</span>
+        <span><i class="swatch swatch-goal" aria-hidden="true"><svg viewBox="0 0 14 14"><text x="7" y="10.5" text-anchor="middle">G</text></svg></i>Goal</span>
+        <span><i class="swatch swatch-wall" aria-hidden="true"><svg viewBox="0 0 14 14"><line x1="2" y1="12" x2="12" y2="2"/><line x1="2" y1="6" x2="6" y2="2"/><line x1="8" y1="12" x2="12" y2="8"/></svg></i>Wall</span>
+        <span><i class="swatch swatch-open" aria-hidden="true"><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="3.8"/></svg></i>Frontier</span>
+        <span><i class="swatch swatch-closed" aria-hidden="true"><svg viewBox="0 0 14 14"><line x1="3.5" y1="3.5" x2="10.5" y2="10.5"/><line x1="10.5" y1="3.5" x2="3.5" y2="10.5"/></svg></i>Expanded</span>
+        <span><i class="swatch swatch-path" aria-hidden="true"><svg viewBox="0 0 14 14"><polygon points="7,2.5 11.5,7 7,11.5 2.5,7"/></svg></i>Path</span>
       </div>
 
       <div class="quick-actions">

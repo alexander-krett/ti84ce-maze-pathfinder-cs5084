@@ -34,10 +34,20 @@ body {
 
 .shell {
   width: 100%;
-  max-width: 760px;
+  max-width: 860px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.shell.symbols-mode {
+  --start: #009e73;
+  --goal: #d55e00;
+  --wall: #464d5e;
+  --empty: #141720;
+  --open: #56b4e9;
+  --closed: #e69f00;
+  --path: #f0e442;
 }
 
 .page-header {
@@ -87,12 +97,53 @@ body {
 
 .toolbar {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(150px, 1.4fr);
   gap: 10px;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 10px 12px;
+}
+
+@media (max-width: 720px) {
+  .toolbar {
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  }
+}
+
+.info-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.info-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.info-label {
+  flex: 0 0 54px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--open);
+}
+
+.info-text {
+  color: var(--muted);
+}
+
+.info-text strong {
+  color: var(--text);
 }
 
 .control {
@@ -239,10 +290,52 @@ body {
 }
 
 .swatch {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   border-radius: 3px;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.swatch svg {
+  display: none;
+  width: 14px;
+  height: 14px;
+}
+
+.shell.symbols-mode .swatch svg {
+  display: block;
+}
+
+.swatch-start svg text,
+.swatch-goal svg text {
+  fill: #ffffff;
+  font-size: 9px;
+  font-weight: 800;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.swatch-wall svg line {
+  stroke: #9aa3b8;
+  stroke-width: 1.5;
+}
+
+.swatch-open svg circle {
+  fill: none;
+  stroke: #0b0d12;
+  stroke-width: 2;
+}
+
+.swatch-closed svg line {
+  stroke: #0b0d12;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.swatch-path svg polygon {
+  fill: #0b0d12;
 }
 
 .swatch-start { background: var(--start); }

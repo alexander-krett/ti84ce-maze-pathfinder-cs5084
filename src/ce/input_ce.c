@@ -15,8 +15,11 @@
 #define KEY_YEQU   (1u << 4)
 #define KEY_2ND    (1u << 5)
 #define KEY_MODE   (1u << 6)
+#define KEY_DEL    (1u << 7)
 
 #define KEY_ALPHA  (1u << 7)
+
+#define KEY_PRGM   (1u << 6)
 
 #define KEY_ENTER  (1u << 0)
 #define KEY_CLEAR  (1u << 6)
@@ -32,7 +35,11 @@
 static uint8_t saved_control;
 static uint8_t prev_d1;
 static uint8_t prev_d2;
+static uint8_t prev_d3;
+static uint8_t prev_d4;
+static uint8_t prev_d5;
 static uint8_t prev_d6;
+static uint8_t prev_d7;
 static uint8_t hold_up;
 static uint8_t hold_down;
 static uint8_t hold_left;
@@ -43,8 +50,12 @@ void input_ce_init(void)
     saved_control = KEYPAD_CONTROL;
     prev_d1 = 0;
     prev_d2 = 0;
+    prev_d3 = 0;
+    prev_d4 = 0;
+    prev_d5 = 0;
     /* The Enter key can still be held when TI-OS launches the program. */
     prev_d6 = KEY_ENTER;
+    prev_d7 = 0;
     hold_up = 0;
     hold_down = 0;
     hold_left = 0;
@@ -86,6 +97,9 @@ bool input_ce_scan(input_events_t *events)
 
     uint8_t d1 = (uint8_t)KEYPAD_ROWS[1];
     uint8_t d2 = (uint8_t)KEYPAD_ROWS[2];
+    uint8_t d3 = (uint8_t)KEYPAD_ROWS[3];
+    uint8_t d4 = (uint8_t)KEYPAD_ROWS[4];
+    uint8_t d5 = (uint8_t)KEYPAD_ROWS[5];
     uint8_t d6 = (uint8_t)KEYPAD_ROWS[6];
     uint8_t d7 = (uint8_t)KEYPAD_ROWS[7];
 
@@ -96,7 +110,11 @@ bool input_ce_scan(input_events_t *events)
 
     uint8_t pressed_d1 = d1 & ~prev_d1;
     uint8_t pressed_d2 = d2 & ~prev_d2;
+    uint8_t pressed_d3 = d3 & ~prev_d3;
+    uint8_t pressed_d4 = d4 & ~prev_d4;
+    uint8_t pressed_d5 = d5 & ~prev_d5;
     uint8_t pressed_d6 = d6 & ~prev_d6;
+    uint8_t pressed_d7 = d7 & ~prev_d7;
 
     events->toggle_wall = (pressed_d1 & KEY_2ND) || (pressed_d6 & KEY_ENTER);
     events->move_marker = (pressed_d2 & KEY_ALPHA) != 0;
@@ -104,13 +122,21 @@ bool input_ce_scan(input_events_t *events)
     events->cycle_heur = (pressed_d1 & KEY_WINDOW) != 0;
     events->trigger_maze = (pressed_d1 & KEY_ZOOM) != 0;
     events->toggle_mode = (pressed_d1 & KEY_TRACE) != 0;
+    events->toggle_style = (pressed_d1 & KEY_DEL) != 0;
+    events->toggle_help = (pressed_d4 & KEY_PRGM) != 0;
     events->run_search = (pressed_d1 & KEY_GRAPH) != 0;
     events->clear_search = (pressed_d6 & KEY_CLEAR) != 0;
     events->exit_app = (pressed_d1 & KEY_MODE) != 0;
+    events->any_key = (pressed_d1 | pressed_d2 | pressed_d3 | pressed_d4 |
+                       pressed_d5 | pressed_d6 | pressed_d7) != 0;
 
     prev_d1 = d1;
     prev_d2 = d2;
+    prev_d3 = d3;
+    prev_d4 = d4;
+    prev_d5 = d5;
     prev_d6 = d6;
+    prev_d7 = d7;
     return true;
 }
 
