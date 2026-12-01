@@ -4,9 +4,18 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release tag (e.g. v1.0.0)"
-        required: true
+        description: "Optional release tag override (e.g. v1.2.3); leave blank to auto-bump"
+        required: false
         type: string
+      bump:
+        description: "Version bump when version is blank"
+        required: false
+        default: patch
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
       prerelease:
         description: "Mark release as a prerelease"
         required: false
@@ -20,6 +29,8 @@ jobs:
   build-calculator:
     name: Verify and Build Calculator Packages
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.resolve-version.outputs.version }}
 
     steps:
       - name: Checkout repository
@@ -27,14 +38,47 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Validate release inputs
+      - name: Resolve and validate release version
+        id: resolve-version
         env:
-          RELEASE_VERSION: ${{ inputs.version }}
+          INPUT_VERSION: ${{ inputs.version }}
+          BUMP_TYPE: ${{ inputs.bump }}
         run: |
           if [ "${{ github.ref }}" != "refs/heads/main" ]; then
             echo "::error::Releases must be triggered from the main branch."
             exit 1
           fi
+
+          if [ -n "$INPUT_VERSION" ]; then
+            RELEASE_VERSION="$INPUT_VERSION"
+          else
+            LATEST_STABLE_TAG=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+            if [ -z "$LATEST_STABLE_TAG" ]; then
+              LATEST_STABLE_TAG="v0.0.0"
+            fi
+            VERSION_CORE="${LATEST_STABLE_TAG#v}"
+            IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION_CORE"
+            case "$BUMP_TYPE" in
+              major)
+                MAJOR=$((MAJOR + 1))
+                MINOR=0
+                PATCH=0
+                ;;
+              minor)
+                MINOR=$((MINOR + 1))
+                PATCH=0
+                ;;
+              patch|"")
+                PATCH=$((PATCH + 1))
+                ;;
+              *)
+                echo "::error::Invalid bump type '$BUMP_TYPE'."
+                exit 1
+                ;;
+            esac
+            RELEASE_VERSION="v${MAJOR}.${MINOR}.${PATCH}"
+          fi
+
           if [[ ! "$RELEASE_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
             echo "::error::Invalid version '$RELEASE_VERSION'. Expected SemVer tag such as v1.0.0."
             exit 1
@@ -43,6 +87,9 @@ jobs:
             echo "::error::Tag ${RELEASE_VERSION} already exists on origin."
             exit 1
           fi
+
+          echo "Resolved release version: ${RELEASE_VERSION}"
+          echo "version=${RELEASE_VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Install clang
         run: |
@@ -83,7 +130,7 @@ jobs:
 
       - name: Package calculator release assets
         env:
-          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_VERSION: ${{ steps.resolve-version.outputs.version }}
         run: |
           mkdir -p release-calc bundle
           cp dist/ti84-plus-ce/PATHFIND.8xp release-calc/PATHFIND.8xp
@@ -118,11 +165,11 @@ jobs:
 
       - name: Generate release notes
         env:
-          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_VERSION: ${{ needs.build-calculator.outputs.version }}
           SHORT_SHA: ${{ github.sha }}
         run: |
           cat > release-notes.md <<EOF
-          ## TI-84 Plus CE Pathfinding Sandbox ${RELEASE_VERSION}
+          ## PATHFINDER ${RELEASE_VERSION}
 
           Built from \`main\` commit \`${SHORT_SHA:0:7}\`.
 
@@ -155,9 +202,9 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.version }}
+          tag_name: ${{ needs.build-calculator.outputs.version }}
           target_commitish: ${{ github.sha }}
-          name: TI-84 Plus CE Pathfinding Sandbox ${{ inputs.version }}
+          name: PATHFINDER ${{ needs.build-calculator.outputs.version }}
           prerelease: ${{ inputs.prerelease }}
           body_path: release-notes.md
           generate_release_notes: true
