@@ -21,7 +21,7 @@ int main(void)
     maze_type_t current_maze = MAZE_KRUSKALS;
     maze_generate(&grid, current_maze);
 
-    search_speed_t search_speed = SPEED_INSTANT;
+    search_speed_t search_speed = SPEED_SLOW;
     bool search_active = false;
     bool symbols_mode = true;
     bool show_help = false;

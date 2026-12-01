@@ -38,28 +38,27 @@ To publish a new release from `main`, open **Actions -> Release -> Run workflow*
 | `make clean` | Remove `bin/`, `obj/`, and `dist/`. |
 | `make help` | List common commands. |
 
-## Calculator build and installation
+## How It Works
 
-Install CE C Toolchain v15.0, make `cedev-config` available on `PATH`, and run `make`. Use TI Connect CE to transfer only `dist/ti84-plus-ce/PATHFIND.8xp` to calculator **RAM**. On OS 5.4.0.0034, press **PRGM**, select **PATHFIND**, and press **ENTER** twice. Press **MODE** in the program to return to TI-OS. The C edition requires an OS that can launch native eZ80 programs.
+The project shares one portable C11 core (`src/core/`) across all targets:
 
-Both calculator editions use the five keys under the display for **ALG**, **HEUR**, **MAZE**, **SPEED**, and **RUN**. The last tab changes to **CANCEL** during an animated search and **RESET** after it finishes. See [TI-BASIC setup and controls](docs/ti-basic.md) for the TI-BASIC edition.
+- **Core engine (`src/core/`):** Implements the grid, binary min-heap, maze generators (Prim's, Kruskal's, Recursive Division), and search algorithms using integer-scaled heuristics and fixed-size static buffers suited to the 24-bit eZ80.
+- **TI-84 Plus CE C edition (`src/ce/` -> `PATHFIND.8xp`):** Renders to dual 320x240 LCD VRAM buffers and scans the hardware keypad matrix.
+- **TI-BASIC edition (`src/basic/` + `scripts/build_basic.py` -> `PATHBAS.8xp`):** Standalone tokenized TI-BASIC program for stock TI-84 Plus CE OS.
+- **WebAssembly sandbox (`src/web/` + `web/`):** Compiles `src/core/` with Emscripten so the exact same C algorithms run interactively in the browser.
+- **Native host tests (`src/host/`):** Verifies maze connectivity, min-heap invariants, and path optimality on the desktop.
 
-## Desktop verification & local web sandbox
+## Getting Started
 
-`make test` requires Make and a native C compiler (`clang` or `gcc`) to verify the portable maze, min-heap, and search algorithms.
+```sh
+git clone https://github.com/alexander-krett/ti84ce-maze-pathfinder-cs5084.git
+cd ti84ce-maze-pathfinder-cs5084
+make test   # Build and run native C unit tests (requires make + clang/gcc)
+```
 
-To run the interactive sandbox locally in a browser, install the [Emscripten SDK](https://emscripten.org/) (`emcc` on `PATH`) and run `make serve`.
-
-## Files and generated output
-
-- `src/core/` holds the portable maze, search, grid, and heap code.
-- `src/ce/` holds the calculator display, input, and main loop.
-- `src/host/` holds the native unit tests (`test_main.c`).
-- `src/basic/` holds the TI-BASIC source (`PATHBAS.tibasic`).
-- `src/web/` and `web/` hold the WebAssembly bindings and browser UI.
-- `scripts/` holds the TI-BASIC tokenizer (`build_basic.py`).
-- `docs/` holds documentation synced to the GitHub Wiki (`Home.md`, `ti-basic.md`).
-- `bin/` holds the calculator and native binaries. `obj/` holds calculator build intermediates. `dist/` holds packaged outputs.
+- **Local web sandbox:** Install the [Emscripten SDK](https://emscripten.org/) (`emcc` on `PATH`) and run `make serve`.
+- **Calculator C build (`PATHFIND.8xp`):** Install CE C Toolchain v15.0 (`cedev-config` on `PATH`), run `make`, and transfer `dist/ti84-plus-ce/PATHFIND.8xp` to calculator **RAM** with TI Connect CE. Launch via **PRGM -> PATHFIND** (press **MODE** to exit).
+- **Controls:** Use the five keys under the display for **ALG**, **HEUR**, **MAZE**, **SPEED**, and **RUN** (**CANCEL** while animating, **RESET** after completion). See [TI-BASIC setup and controls](docs/ti-basic.md) for the TI-BASIC edition.
 
 ## Disclaimer
 

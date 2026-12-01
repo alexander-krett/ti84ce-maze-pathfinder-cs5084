@@ -115,7 +115,7 @@
   let currentAlg = 0;
   let currentHeur = 0;
   let currentMaze = 1;
-  let currentSpeed = 1;
+  let currentSpeed = 3;
   let cellSymbols = true;
   let brushMode = 0;
   let cursor = { x: 16, y: 9 };
