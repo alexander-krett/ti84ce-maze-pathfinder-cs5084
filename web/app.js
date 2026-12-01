@@ -18,7 +18,7 @@
   const ALG_GREEDY_BFS = 2;
 
   const ALG_NAMES = ["A*", "Dijkstra", "Greedy BFS", "BFS", "DFS"];
-  const HEUR_NAMES = ["Manhattan", "Euclidean", "Chebyshev", "Octile"];
+  const HEUR_NAMES = ["Manhattan", "Euclidean"];
   const MAZE_NAMES = ["Prim's", "Kruskal's", "Rec Division", "Open Grid"];
   const SPEED_NAMES = ["Instant", "Fast", "Normal", "Slow", "Crawl"];
   const SPEED_DELAY_MS = [0, 0, 25, 75, 180];
@@ -35,9 +35,7 @@
 
   const HEUR_INFO = [
     "Manhattan (|dx| + |dy|) is exact for 4-directional movement and admissible.",
-    "Euclidean (sqrt(dx^2 + dy^2)) is the straight-line distance and admissible.",
-    "Chebyshev (max(|dx|, |dy|)) models 8-way king moves; admissible for 4-way grids.",
-    "Octile (max + 0.4*min) estimates 8-way diagonal paths; slightly overestimates 4-way steps."
+    "Euclidean (sqrt(dx^2 + dy^2)) is the straight-line distance and admissible."
   ];
 
   const MAZE_INFO = [

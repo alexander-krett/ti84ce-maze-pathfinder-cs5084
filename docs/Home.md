@@ -42,8 +42,6 @@ The codebase separates portable algorithmic logic from calculator hardware and w
 ### Heuristics (`heuristic_t`, used by A\* and Greedy Best-First)
 - **Manhattan**
 - **Euclidean**
-- **Chebyshev**
-- **Octile**
 
 ### Maze Generators (`maze_type_t`)
 - **Prim's** (`MAZE_PRIMS`)

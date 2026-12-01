@@ -311,16 +311,6 @@ static void test_pathfinding_optimality_dijkstra_vs_astar(void)
         pathfind_init(&ctx_astar_eucl, &grid, ALG_ASTAR, HEURISTIC_EUCLIDEAN);
         pathfind_solve(&ctx_astar_eucl, &grid);
 
-        /* Solve with A* Chebyshev */
-        pathfind_context_t ctx_astar_cheb;
-        pathfind_init(&ctx_astar_cheb, &grid, ALG_ASTAR, HEURISTIC_CHEBYSHEV);
-        pathfind_solve(&ctx_astar_cheb, &grid);
-
-        /* Solve with A* Octile */
-        pathfind_context_t ctx_astar_octile;
-        pathfind_init(&ctx_astar_octile, &grid, ALG_ASTAR, HEURISTIC_OCTILE);
-        pathfind_solve(&ctx_astar_octile, &grid);
-
         TEST_ASSERT(ctx_dijkstra.stats.path_found == ctx_astar.stats.path_found,
                     "Dijkstra and A* must agree on whether a path exists");
         TEST_ASSERT(ctx_bfs.stats.path_found == ctx_dijkstra.stats.path_found,
@@ -334,10 +324,6 @@ static void test_pathfinding_optimality_dijkstra_vs_astar(void)
                         "BFS must produce the exact same optimal path length as Dijkstra");
             TEST_ASSERT(ctx_astar_eucl.stats.path_length == ctx_dijkstra.stats.path_length,
                         "A* Euclidean must produce optimal path length");
-            TEST_ASSERT(ctx_astar_cheb.stats.path_length == ctx_dijkstra.stats.path_length,
-                        "A* Chebyshev must produce optimal path length");
-            TEST_ASSERT(ctx_astar_octile.stats.path_length == ctx_dijkstra.stats.path_length,
-                        "A* Octile must produce optimal path length");
             TEST_ASSERT(ctx_astar.stats.nodes_expanded <= ctx_dijkstra.stats.nodes_expanded,
                         "A* must expand fewer or equal nodes compared to Dijkstra");
 
@@ -375,13 +361,9 @@ static void test_heuristics_admissibility(void)
 
             uint32_t h_manhattan = pathfind_compute_heuristic(HEURISTIC_MANHATTAN, p, goal);
             uint32_t h_euclidean = pathfind_compute_heuristic(HEURISTIC_EUCLIDEAN, p, goal);
-            uint32_t h_chebyshev = pathfind_compute_heuristic(HEURISTIC_CHEBYSHEV, p, goal);
-            uint32_t h_octile = pathfind_compute_heuristic(HEURISTIC_OCTILE, p, goal);
 
             TEST_ASSERT(h_manhattan == true_manhattan, "Manhattan heuristic must equal exact grid distance");
             TEST_ASSERT(h_euclidean <= true_manhattan, "Euclidean heuristic must be admissible (<= true distance)");
-            TEST_ASSERT(h_chebyshev <= true_manhattan, "Chebyshev heuristic must be admissible (<= true distance)");
-            TEST_ASSERT(h_octile <= true_manhattan, "Octile heuristic must be admissible (<= true distance)");
         }
     }
 }

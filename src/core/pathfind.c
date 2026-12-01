@@ -37,17 +37,6 @@ uint32_t pathfind_compute_heuristic(heuristic_t heur, point_t a, point_t b)
         return isqrt(dist_sq * 100UL);
     }
 
-    case HEURISTIC_CHEBYSHEV: {
-        uint32_t max_d = (dx > dy) ? (uint32_t)dx : (uint32_t)dy;
-        return max_d * STEP_COST;
-    }
-
-    case HEURISTIC_OCTILE: {
-        uint32_t max_d = (dx > dy) ? (uint32_t)dx : (uint32_t)dy;
-        uint32_t min_d = (dx > dy) ? (uint32_t)dy : (uint32_t)dx;
-        return max_d * STEP_COST + min_d * 4UL;
-    }
-
     default:
         return 0;
     }
@@ -78,10 +67,6 @@ const char *pathfind_heuristic_name(heuristic_t heur)
         return "Manhattan";
     case HEURISTIC_EUCLIDEAN:
         return "Euclidean";
-    case HEURISTIC_CHEBYSHEV:
-        return "Chebyshev";
-    case HEURISTIC_OCTILE:
-        return "Octile";
     default:
         return "None";
     }

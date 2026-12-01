@@ -192,7 +192,7 @@ jobs:
           | Key | Function |
           | --- | --- |
           | **Y= (F1) / ALG** | Cycle algorithm (A*, Dijkstra, Greedy Best-First, BFS, DFS) |
-          | **Window (F2) / HEUR** | Cycle heuristic (Manhattan, Euclidean, Chebyshev, Octile) |
+          | **Window (F2) / HEUR** | Cycle heuristic (Manhattan, Euclidean) |
           | **Zoom (F3) / MAZE** | Generate maze (Kruskal's, Prim's, Recursive Division, Clear) |
           | **Trace (F4) / VIEW** | Toggle animated vs. result-only search |
           | **Graph (F5) / RUN** | Start search, cancel in progress, or reset result |

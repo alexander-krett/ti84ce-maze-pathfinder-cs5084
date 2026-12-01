@@ -19,7 +19,7 @@ these to calculator tokens and omits the comments.
 | 2nd or Enter | Toggle the current wall in edit mode. |
 | Alpha | Cycle through wall editing, moving the green start, and moving the red goal. |
 | Y= (F1), ALG | Cycle through A*, Dijkstra, Greedy Best-First, BFS, and DFS. |
-| Window (F2), HEUR | Cycle through Manhattan, Euclidean, Chebyshev, and Octile. A* and Greedy use the selection. |
+| Window (F2), HEUR | Cycle through Manhattan and Euclidean. A* and Greedy use the selection. |
 | Zoom (F3), MAZE | Generate the maze named on the screen and advance to the next generator. |
 | Trace (F4), SPEED | Cycle through instant (`INST`), animated (`ANIM`, 8 steps per draw), and slow (`SLOW`, 1 step per draw) searches. |
 | Graph (F5), RUN | Start search, cancel in progress, or clear the finished result. |

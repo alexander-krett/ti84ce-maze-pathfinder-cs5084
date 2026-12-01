@@ -56,8 +56,6 @@ typedef enum {
 typedef enum {
     HEURISTIC_MANHATTAN = 0,
     HEURISTIC_EUCLIDEAN,
-    HEURISTIC_CHEBYSHEV,
-    HEURISTIC_OCTILE,
     HEURISTIC_COUNT
 } heuristic_t;
 

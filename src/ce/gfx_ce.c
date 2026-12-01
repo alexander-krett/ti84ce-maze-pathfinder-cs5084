@@ -335,9 +335,7 @@ static void draw_help_overlay(algorithm_t alg,
     };
     static const char *const heur_lines[HEURISTIC_COUNT] = {
         "Manhattan: |dx|+|dy|, exact for 4-way.",
-        "Euclidean: straight-line distance.",
-        "Chebyshev: max(|dx|,|dy|), admissible.",
-        "Octile: 8-way estimate (non-admissible)."
+        "Euclidean: straight-line distance."
     };
     static const char *const maze_lines[MAZE_COUNT][2] = {
         { "Prim's: grows spanning tree outward,", "creating many short dead ends." },
