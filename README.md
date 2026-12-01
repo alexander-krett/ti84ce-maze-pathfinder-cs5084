@@ -44,7 +44,7 @@ To publish a new release from `main`, open **Actions -> Release -> Run workflow*
 
 Install CE C Toolchain v15.0, make `cedev-config` available on `PATH`, and run `make`. Use TI Connect CE to transfer only `dist/ti84-plus-ce/PATHFIND.8xp` to calculator **RAM**. On OS 5.4.0.0034, press **PRGM**, select **PATHFIND**, and press **ENTER** twice. Press **MODE** in the program to return to TI-OS. The C edition requires an OS that can launch native eZ80 programs.
 
-Both calculator editions use the five keys under the display for **ALG**, **HEUR**, **MAZE**, **VIEW**, and **RUN**. The last tab changes to **CANCEL** during an animated search and **RESET** after it finishes. See [TI-BASIC setup and controls](docs/ti-basic.md) for the TI-BASIC edition.
+Both calculator editions use the five keys under the display for **ALG**, **HEUR**, **MAZE**, **SPEED**, and **RUN**. The last tab changes to **CANCEL** during an animated search and **RESET** after it finishes. See [TI-BASIC setup and controls](docs/ti-basic.md) for the TI-BASIC edition.
 
 ## Desktop verification
 
@@ -59,3 +59,7 @@ Both calculator editions use the five keys under the display for **ALG**, **HEUR
 - `scripts/` holds CEmu setup, ROM assembly, TI-BASIC packaging, and test tools.
 - `bin/` holds the calculator and native binaries. `obj/` holds calculator build intermediates. `dist/` holds the calculator transfer files.
 - `cemu/` holds the local emulator, assembled ROM, and test results. Calculator exports go in `cemu/rom/`. Git ignores the local files, and `make clean` preserves them.
+
+## Disclaimer
+
+This project is strictly for educational purposes. All C11 and TI-BASIC source code in this repository is original work; no proprietary Texas Instruments calculator OS or ROM code is included in this repository or its releases. TI-84 Plus CE is a trademark of Texas Instruments, and this project is not affiliated with or endorsed by Texas Instruments.

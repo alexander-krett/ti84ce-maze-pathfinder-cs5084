@@ -111,7 +111,7 @@
   let currentAlg = 0;
   let currentHeur = 0;
   let currentMaze = 1;
-  let currentSpeed = 1;
+  let currentSpeed = 2;
   let cellSymbols = true;
   let brushMode = 0;
   let cursor = { x: 16, y: 9 };
@@ -260,18 +260,22 @@
     statLen.textContent = `Len: ${len}`;
     statTime.textContent = `Time: ${timeUs} us`;
 
+    let nextF5 = "RUN";
     if (status === SEARCH_IN_PROGRESS) {
       hudBottomText.textContent = "Searching...";
-      btnF5.innerHTML = "<span>F5</span>CANCEL";
+      nextF5 = "CANCEL";
     } else if (status === SEARCH_FOUND) {
       hudBottomText.textContent = found ? "Path Found" : "No Path";
-      btnF5.innerHTML = "<span>F5</span>RESET";
+      nextF5 = "RESET";
     } else if (status === SEARCH_EXHAUSTED) {
       hudBottomText.textContent = "No Path";
-      btnF5.innerHTML = "<span>F5</span>RESET";
+      nextF5 = "RESET";
     } else {
       hudBottomText.textContent = "Ready";
-      btnF5.innerHTML = "<span>F5</span>RUN";
+    }
+    if (btnF5.dataset.action !== nextF5) {
+      btnF5.dataset.action = nextF5;
+      btnF5.innerHTML = `<span>F5</span>${nextF5}`;
     }
 
     algSelect.value = String(currentAlg);
@@ -419,30 +423,36 @@
 
   algSelect.addEventListener("change", () => {
     currentAlg = Number(algSelect.value);
+    algSelect.blur();
     render();
   });
 
   heurSelect.addEventListener("change", () => {
     currentHeur = Number(heurSelect.value);
+    heurSelect.blur();
     render();
   });
 
   mazeSelect.addEventListener("change", () => {
     currentMaze = Number(mazeSelect.value);
+    mazeSelect.blur();
     generateCurrentMaze();
   });
 
   brushSelect.addEventListener("change", () => {
     brushMode = Number(brushSelect.value);
+    brushSelect.blur();
     render();
   });
 
   speedSelect.addEventListener("change", () => {
+    speedSelect.blur();
     applySpeedChange(Number(speedSelect.value));
   });
 
   styleSelect.addEventListener("change", () => {
     cellSymbols = styleSelect.value === "1";
+    styleSelect.blur();
     render();
   });
 
