@@ -23,8 +23,6 @@ Prebuilt packages are published on the [GitHub Releases](https://github.com/alex
 - **`PATHBAS.8xp`** - Standalone editable TI-BASIC edition for stock TI-84 Plus CE OS.
 - **`ti84ce-pathfind-<version>-calculator.zip`** - Combined calculator transfer bundle with both `.8xp` files and documentation.
 
-To publish a new release from `main`, open **Actions -> Release -> Run workflow** in GitHub, enter a SemVer tag (for example `v1.0.0`), and start the run. The workflow verifies native tests, TI-BASIC packaging, and the CE C Toolchain v15.0 build before assembling and publishing the release assets.
-
 ## Commands
 
 | Command | Result |
